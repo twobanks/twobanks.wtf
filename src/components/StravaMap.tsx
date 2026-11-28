@@ -46,6 +46,7 @@ export default function StravaMap({
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const markersRef = useRef<mapboxgl.Marker[]>([])
   const [mapHoverPoint, setMapHoverPoint] = useState<number | null>(null)
+  const [mapError, setMapError] = useState<string | null>(null)
   const activeMarkerRef = useRef<mapboxgl.Marker | null>(null)
   const activePopupRef = useRef<mapboxgl.Popup | null>(null)
 
@@ -208,11 +209,22 @@ export default function StravaMap({
     if (!containerRef.current || !coordinates.length || !bounds) return
     if (mapRef.current) return
 
+    const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
+    if (!token) {
+      setMapError(
+        "NEXT_PUBLIC_MAPBOX_TOKEN não definido. Configure a variável de ambiente para exibir o mapa."
+      )
+      return
+    }
+
     const initialDark = getDocumentThemeState().isDark
     setIsDarkTheme(initialDark)
     stateRef.current.isDarkTheme = initialDark
 
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
+    // Garante que o container esteja vazio antes de inicializar o Mapbox
+    containerRef.current.innerHTML = ""
+
+    mapboxgl.accessToken = token
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
@@ -261,6 +273,9 @@ export default function StravaMap({
       activeMarkerRef.current?.remove()
       map.remove()
       mapRef.current = null
+      if (containerRef.current) {
+        containerRef.current.innerHTML = ""
+      }
     }
   }, [coordinates, bounds])
 
@@ -440,6 +455,15 @@ ${trkpts}
     return (
       <div className="h-[460px] w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl">
         Esta atividade não possui dados de mapa.
+      </div>
+    )
+  }
+
+  // Fallback discreto quando o token do Mapbox não está configurado
+  if (mapError) {
+    return (
+      <div className="h-[460px] w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl border border-border">
+        <p className="text-xs sm:text-sm leading-relaxed text-center px-4">{mapError}</p>
       </div>
     )
   }

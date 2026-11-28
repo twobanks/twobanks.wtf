@@ -59,7 +59,7 @@ export default function TripElevationChart({
   const elevationRange = maxElevation - minElevation || 1
 
   return (
-    <div className={`w-full mt-4 ${className ?? ""}`}>
+    <div className={`w-full mt-4 min-w-0 ${className ?? ""}`}>
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold text-foreground">Perfil de altimetria</h3>
         <p className="text-xs text-muted-foreground">
@@ -67,8 +67,8 @@ export default function TripElevationChart({
         </p>
       </div>
 
-      <div className="h-64 w-full border-border rounded-2xl p-4 bg-surface-1">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-[240px] min-h-[240px] w-full min-w-0 border-border rounded-2xl p-4 bg-surface-1">
+        <ResponsiveContainer width="100%" height={240} minWidth={0}>
           <AreaChart
             data={chartData}
             margin={{ top: 20, right: 20, left: 20, bottom: 10 }}
