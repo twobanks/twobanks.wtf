@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "visao.twobanks.wtf",
+        pathname: "/**",
+      },
     ],
   },
   async redirects() {
