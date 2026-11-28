@@ -28,6 +28,14 @@ const envSchema = z.object({
   STRAVA_CLIENT_SECRET: z.string().optional(),
   STRAVA_REFRESH_TOKEN: z.string().optional(),
 
+  // Cloudflare R2 (opcional — módulo de Fotos)
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET_NAME: z.string().default("twobanks"),
+
+  NEXT_PUBLIC_BASE_URL: z.string().optional(),
+
   // NextAuth (Auth.js v5). Opcionais no schema base para não quebrar
   // builds sem .env; a obrigatoriedade em Produção é aplicada em
   // validateEnv (abaixo) e em src/auth.ts.

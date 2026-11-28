@@ -1,5 +1,4 @@
 import { FotografiasView } from "@/components/FotografiasView";
-import { MOCK_PHOTOS } from "@/data/fotografias";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -20,6 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function FotosPage() {
-  return <FotografiasView photos={MOCK_PHOTOS} />;
+export default async function FotosPage() {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos`, {
+    cache: "no-store",
+  });
+  const photos = res.ok ? (await res.json()).photos ?? [] : [];
+
+  return <FotografiasView photos={photos} />;
 }
