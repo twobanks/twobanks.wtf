@@ -3,15 +3,15 @@
 import { StravaMapProps } from "@/utils/types"
 import polyline from "@mapbox/polyline"
 import {
-  Compass,
-  Download,
-  Layers,
-  Map as MapIcon,
-  Maximize,
-  Minimize,
-  Minus,
-  Mountain,
-  Plus
+    Compass,
+    Download,
+    Layers,
+    Map as MapIcon,
+    Maximize,
+    Minimize,
+    Minus,
+    Mountain,
+    Plus
 } from "lucide-react"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
