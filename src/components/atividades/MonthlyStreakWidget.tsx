@@ -39,32 +39,34 @@ function getSaoPauloDateString(date: Date): string {
 function parseSaoPauloDate(isoOrDate: string): string {
   if (!isoOrDate) return "";
 
-  // Tenta interpretar como ISO completo com hora (YYYY-MM-DDTHH:mm:ss...)
-  // new Date() com string ISO é interpretado como UTC, o que é correto aqui
-  // pois o fuso será corrigido por getSaoPauloDateString
-  const isoDate = new Date(isoOrDate);
-  if (!isNaN(isoDate.getTime()) && isoOrDate.includes("T")) {
-    return getSaoPauloDateString(isoDate);
+  const trimmed = isoOrDate.trim();
+
+  // Caso 1: ISO completo com hora e fuso (ex.: 2026-11-25T08:00:00.000Z)
+  // new Date() interpreta como UTC; convertemos para São Paulo.
+  if (trimmed.includes("T")) {
+    const isoDate = new Date(trimmed);
+    if (!isNaN(isoDate.getTime())) {
+      return getSaoPauloDateString(isoDate);
+    }
+    return trimmed;
   }
 
-  // Tenta como YYYY-MM-DD (apenas data, sem hora)
-  // IMPORTANTE: new Date("2026-11-25") é interpretado como UTC meia-noite,
-  // o que em São Paulo (UTC-3) vira 21:00 do dia anterior. Por isso usamos
-  // new Date(y, m-1, d) que interpreta como hora LOCAL do navegador.
-  const datePart = isoOrDate.split("T")[0].split(" ")[0];
-  const [y, m, d] = datePart.split("-").map(Number);
-  if (y && m && d) {
-    return getSaoPauloDateString(new Date(y, m - 1, d, 12, 0, 0));
+  // Caso 2: Apenas data (YYYY-MM-DD) — data civil sem fuso.
+  // Retorna diretamente: "2026-11-25" é 25 de novembro independentemente de fuso.
+  const datePart = trimmed.split(" ")[0];
+  const ymd = datePart.split("-").map(Number);
+  if (ymd.length === 3 && ymd[0] && ymd[1] && ymd[2]) {
+    return `${String(ymd[0]).padStart(4, "0")}-${String(ymd[1]).padStart(2, "0")}-${String(ymd[2]).padStart(2, "0")}`;
   }
 
-  // Tenta como DD/MM/YYYY (formato pré-formatado pt-BR)
+  // Caso 3: DD/MM/YYYY (formato pré-formatado pt-BR)
   const dmy = datePart.split("/").map(Number);
   if (dmy.length === 3 && dmy[0] && dmy[1] && dmy[2]) {
     const [dd, mm, yyyy] = dmy;
-    return getSaoPauloDateString(new Date(yyyy, mm - 1, dd, 12, 0, 0));
+    return `${String(yyyy).padStart(4, "0")}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
   }
 
-  return datePart;
+  return trimmed;
 }
 
 interface MonthlyStreakWidgetProps {
