@@ -8,6 +8,7 @@ import { ArrowLeft, Calendar, Sunrise, Image as ImageIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getPhotosByTrip } from "@/actions/fotos"
 
 export async function generateMetadata({
   params,
@@ -76,13 +77,7 @@ export default async function ViagemDetalhePage({
       ? trip.completedDaysCount
       : trip.rideDaysCount
 
-  const tripPhotosRes = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos/trip/${encodeURIComponent(trip.slug)}`,
-    { cache: "no-store" }
-  );
-  const tripPhotos: TripPhoto[] = tripPhotosRes.ok
-    ? (await tripPhotosRes.json()).photos ?? []
-    : [];
+  const tripPhotos = await getPhotosByTrip(trip.slug);
 
   interface TripPhoto {
     id: string;

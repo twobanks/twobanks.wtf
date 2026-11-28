@@ -1,5 +1,7 @@
 import { FotografiasView } from "@/components/FotografiasView";
 import type { Metadata } from "next";
+import type { PhotoItem } from "@/data/fotografias";
+import { getPhotosByDestination } from "@/actions/fotos";
 
 export const metadata: Metadata = {
   title: "Fotos",
@@ -20,11 +22,30 @@ export const metadata: Metadata = {
 };
 
 export default async function FotosPage() {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos?destination=fotos`,
-    { cache: "no-store" }
-  );
-  const photos = res.ok ? (await res.json()).photos ?? [] : [];
+  const records = await getPhotosByDestination("fotos");
+
+  const photos: PhotoItem[] = records.map((r) => ({
+    id: r.id,
+    title: r.title,
+    imageUrl: r.imageUrl,
+    width: 0,
+    height: 0,
+    capturedAt: r.createdAt.toISOString().split("T")[0],
+    camera: {
+      model: r.camera ?? "Desconhecida",
+      lens: r.lens ?? undefined,
+      focalLength: undefined,
+      aperture: r.aperture ?? undefined,
+      shutterSpeed: r.shutterSpeed ?? undefined,
+      iso: r.iso ? Number(r.iso) : undefined,
+    },
+    location: {
+      name: r.location ?? "",
+      region: "",
+      latitude: 0,
+      longitude: 0,
+    },
+  }));
 
   return <FotografiasView photos={photos} />;
 }
