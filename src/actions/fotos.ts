@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { photos } from "@/db/schema";
 import { eq, or, and } from "drizzle-orm";
 import { auth } from "@/auth";
+import { revalidatePath } from "next/cache";
 
 export type PhotoDestination = "fotos" | "viagens" | "both";
 
@@ -40,6 +41,40 @@ export async function getPhotosByDestination(
     eq(photos.displayDestinations, destination),
     userId ? eq(photos.userId, userId) : undefined
   );
+
+  const rows = await db
+    .select()
+    .from(photos)
+    .where(where)
+    .orderBy(photos.createdAt);
+
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    imageUrl: row.imageUrl,
+    r2Key: row.r2Key ?? undefined,
+    camera: row.camera ?? undefined,
+    lens: row.lens ?? undefined,
+    aperture: row.aperture ?? undefined,
+    shutterSpeed: row.shutterSpeed ?? undefined,
+    iso: row.iso ?? undefined,
+    location: row.location ?? undefined,
+    displayDestinations: row.displayDestinations as PhotoDestination,
+    tripSlug: row.tripSlug ?? undefined,
+    tripDaySlug: row.tripDaySlug ?? undefined,
+    createdAt: row.createdAt,
+  }));
+}
+
+/**
+ * Busca todas as fotos do banco, ordenadas por mais recentes,
+ * independente de displayDestinations.
+ */
+export async function getAllPhotos(): Promise<PhotoRecord[]> {
+  const session = await auth();
+  const userId = session?.user?.id;
+
+  const where = userId ? eq(photos.userId, userId) : undefined;
 
   const rows = await db
     .select()
@@ -159,6 +194,10 @@ export async function createPhoto(input: CreatePhotoInput) {
     })
     .returning();
 
+  revalidatePath("/admin/fotos");
+  revalidatePath("/fotos");
+  revalidatePath("/viagens", "layout");
+
   return {
     id: row.id,
     title: row.title,
@@ -191,6 +230,10 @@ export async function updatePhoto(
     .where(eq(photos.id, id))
     .returning();
 
+  revalidatePath("/admin/fotos");
+  revalidatePath("/fotos");
+  revalidatePath("/viagens", "layout");
+
   return row;
 }
 
@@ -204,6 +247,10 @@ export async function deletePhoto(id: string) {
   }
 
   await db.delete(photos).where(eq(photos.id, id));
+
+  revalidatePath("/admin/fotos");
+  revalidatePath("/fotos");
+  revalidatePath("/viagens", "layout");
 }
 
 /**

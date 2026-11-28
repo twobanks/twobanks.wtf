@@ -28,8 +28,8 @@ export default async function FotosPage() {
     id: r.id,
     title: r.title,
     imageUrl: r.imageUrl,
-    width: 0,
-    height: 0,
+    width: undefined,
+    height: undefined,
     capturedAt: r.createdAt.toISOString().split("T")[0],
     camera: {
       model: r.camera ?? "Desconhecida",

@@ -3,8 +3,8 @@ export interface PhotoItem {
   title: string;
   description?: string;
   imageUrl: string;
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
   capturedAt: string;
   camera: {
     model: string;

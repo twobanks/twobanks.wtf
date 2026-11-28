@@ -55,7 +55,9 @@ function distributeIntoMasonryColumns(
 
     columns[shortestCol].push({ photo, index });
     const aspectRatio =
-      photo.width > 0 && photo.height > 0 ? photo.height / photo.width : 1;
+      photo.width && photo.height && photo.width > 0 && photo.height > 0
+        ? photo.height / photo.width
+        : 1;
     columnHeights[shortestCol] += aspectRatio;
   });
 
@@ -125,17 +127,32 @@ export function FotografiasView({ photos }: FotografiasViewProps) {
         key={photo.id}
         type="button"
         onClick={() => setSelectedIndex(index)}
-        style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+        style={{
+          aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : 1,
+        }}
         className="group relative block w-full overflow-hidden rounded-2xl border border-border bg-background text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Image
-          src={photo.imageUrl}
-          alt={photo.title}
-          width={photo.width}
-          height={photo.height}
-          loading="lazy"
-          className="block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-        />
+        {photo.width && photo.height ? (
+          <Image
+            src={photo.imageUrl}
+            alt={photo.title}
+            width={photo.width}
+            height={photo.height}
+            loading="lazy"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            quality={90}
+            className="block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <Image
+            src={photo.imageUrl}
+            alt={photo.title}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            quality={90}
+            className="block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        )}
 
         {/* Gradiente para leitura sobre a foto */}
         <div
@@ -239,14 +256,27 @@ export function FotografiasView({ photos }: FotografiasViewProps) {
           >
             {/* Área da Imagem Ampliada */}
             <div className="relative bg-background flex items-center justify-center min-h-[42vh] sm:min-h-[55vh] lg:min-h-[75vh] max-h-[60vh] lg:max-h-[92vh] p-3 sm:p-6">
+              {selectedPhoto.width && selectedPhoto.height ? (
               <Image
                 src={selectedPhoto.imageUrl}
                 alt={selectedPhoto.title}
                 width={selectedPhoto.width}
                 height={selectedPhoto.height}
                 loading="eager"
+                sizes="100vw"
+                quality={90}
                 className="max-h-full max-w-full object-contain rounded-lg select-none"
               />
+            ) : (
+              <Image
+                src={selectedPhoto.imageUrl}
+                alt={selectedPhoto.title}
+                fill
+                sizes="100vw"
+                quality={90}
+                className="max-h-full max-w-full object-contain rounded-lg select-none"
+              />
+            )}
 
               {orderedPhotos.length > 1 && (
                 <>

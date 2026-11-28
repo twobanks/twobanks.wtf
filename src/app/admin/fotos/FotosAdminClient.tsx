@@ -4,7 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import { Plus, Trash2, Image as ImageIcon } from "lucide-react";
 import { DrawerShell } from "@/components/Drawers/drawer-shell";
-import { createPhoto } from "@/actions/fotos";
+import { createPhoto, deletePhoto } from "@/actions/fotos";
+import { useRouter } from "next/navigation";
 
 export interface PhotoItem {
   id: string;
@@ -238,15 +239,14 @@ function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
 export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[] }) {
   const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
   const [openUpload, setOpenUpload] = useState(false);
+  const router = useRouter();
 
-  const handleDelete = async (id: string, key: string) => {
+  const handleDelete = async (id: string) => {
     if (!confirm("Tem certeza de que deseja excluir esta fotografia?")) return;
     try {
-      const res = await fetch(`/api/fotos/${encodeURIComponent(key)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Falha ao excluir");
+      await deletePhoto(id);
       setPhotos((prev) => prev.filter((p) => p.id !== id));
+      router.refresh();
     } catch (e) {
       alert(e instanceof Error ? e.message : "Erro ao excluir foto");
     }
@@ -254,7 +254,7 @@ export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[]
 
   const handleUploadSuccess = () => {
     setOpenUpload(false);
-    window.location.reload();
+    router.refresh();
   };
 
   return (
@@ -322,7 +322,7 @@ export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[]
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleDelete(photo.id, photo.key)}
+                      onClick={() => handleDelete(photo.id)}
                       className="p-2 rounded-lg text-muted-foreground hover:bg-red-50 hover:text-red-600 transition-colors"
                       aria-label="Excluir foto"
                     >

@@ -1,6 +1,8 @@
+export const dynamic = "force-dynamic";
+
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { getPhotosByDestination } from "@/actions/fotos";
+import { getAllPhotos } from "@/actions/fotos";
 import type { PhotoItem } from "./FotosAdminClient";
 import { FotosAdminClient } from "./FotosAdminClient";
 
@@ -14,7 +16,7 @@ export default async function AdminFotosPage() {
     redirect("/");
   }
 
-  const records = await getPhotosByDestination("both");
+  const records = await getAllPhotos();
 
   const initialPhotos: PhotoItem[] = records.map((r) => ({
     id: r.id,
