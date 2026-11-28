@@ -4,7 +4,7 @@ import TripElevationChart from "@/components/viagens/TripElevationChart"
 import { EmptyState } from "@/components/patterns"
 import { formatDatePtBr, formatElevation, getEnrichedTripBySlug } from "@/lib/viagens"
 import { formatKm } from "@/lib/utils"
-import { ArrowLeft, Calendar, Sunrise, Image as ImageIcon } from "lucide-react"
+import { ArrowLeft, Calendar, Sunrise } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -78,16 +78,6 @@ export default async function ViagemDetalhePage({
       : trip.rideDaysCount
 
   const tripPhotos = await getPhotosByTrip(trip.slug);
-
-  interface TripPhoto {
-    id: string;
-    title: string;
-    imageUrl: string;
-    displayDestinations: "fotos" | "viagens" | "both";
-    tripSlug?: string | null;
-    tripDaySlug?: string | null;
-    createdAt: Date;
-  }
 
   return (
     <main className="min-h-screen w-full overflow-x-hidden pt-6 pb-24 space-y-8">

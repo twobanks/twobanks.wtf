@@ -15,6 +15,7 @@ import {
 import { useDrawer } from "@/contexts/DrawerContext"
 import {
   BookOpen,
+  Camera,
   CreditCard,
   FileText,
   FolderPlus,
@@ -44,6 +45,7 @@ const financeiroItems = [
 const contentItems = [
   { title: "Blog", href: "/admin/blog", icon: FileText },
   { title: "Livros", href: "/admin/livros", icon: BookOpen },
+  { title: "Fotos", href: "/admin/fotos", icon: Camera },
 ]
 
 const styleSidebar = {

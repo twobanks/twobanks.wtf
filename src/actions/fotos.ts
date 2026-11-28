@@ -116,6 +116,7 @@ export async function getPhotosByTrip(
 }
 
 interface CreatePhotoInput {
+  key: string;
   title: string;
   imageUrl: string;
   r2Key?: string;
@@ -144,7 +145,7 @@ export async function createPhoto(input: CreatePhotoInput) {
     .values({
       title: input.title,
       imageUrl: input.imageUrl,
-      r2Key: input.r2Key ?? null,
+      r2Key: input.key,
       camera: input.camera ?? null,
       lens: input.lens ?? null,
       aperture: input.aperture ?? null,

@@ -5,7 +5,7 @@ import {
   formatElevation,
   getAllEnrichedTrips,
 } from "@/lib/viagens";
-import { ArrowRight, Calendar, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { formatKm } from "@/lib/utils";
 import Link from "next/link";
 import { EmptyState } from "@/components/patterns";

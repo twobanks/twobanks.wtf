@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  r2ListPhotos,
-  r2SaveMetadata,
-  r2PublicUrl,
-  r2Delete,
-} from "@/lib/r2";
+import { r2SaveMetadata, r2PublicUrl } from "@/lib/r2";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { photos } from "@/db/schema";
@@ -14,7 +9,6 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const session = await auth();
     const { searchParams } = new URL(req.url);
     const destination = (searchParams.get("destination") as
       | "fotos"
