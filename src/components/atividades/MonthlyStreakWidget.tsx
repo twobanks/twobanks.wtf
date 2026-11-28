@@ -114,56 +114,6 @@ export function MonthlyStreakWidget({ workouts }: MonthlyStreakWidgetProps) {
       .length;
   }, [workoutsByDay, monthPrefix]);
 
-  const totalWorkoutsInMonth = useMemo(() => {
-    let count = 0;
-    for (const [key, items] of workoutsByDay) {
-      if (key.startsWith(monthPrefix)) count += items.length;
-    }
-    return count;
-  }, [workoutsByDay, monthPrefix]);
-
-  const maxStreak = useMemo(() => {
-    const activeDays: string[] = [];
-    for (let d = 1; d <= daysInMonth; d++) {
-      const key = `${monthPrefix}-${String(d).padStart(2, "0")}`;
-      if (workoutsByDay.has(key)) activeDays.push(key);
-    }
-    if (activeDays.length === 0) return 0;
-    let max = 1,
-      cur = 1;
-    for (let i = 1; i < activeDays.length; i++) {
-      const diffDays =
-        (new Date(activeDays[i]).getTime() -
-          new Date(activeDays[i - 1]).getTime()) /
-        (1000 * 60 * 60 * 24);
-      if (diffDays === 1) {
-        cur += 1;
-        max = Math.max(max, cur);
-      } else {
-        cur = 1;
-      }
-    }
-    return max;
-  }, [workoutsByDay, daysInMonth, monthPrefix]);
-
-  const currentStreak = useMemo(() => {
-    const now = new Date();
-    if (now.getFullYear() !== viewMonth.year || now.getMonth() !== viewMonth.month)
-      return 0;
-    let streak = 0,
-      d = now.getDate();
-    while (d >= 1) {
-      const key = `${monthPrefix}-${String(d).padStart(2, "0")}`;
-      if (workoutsByDay.has(key)) {
-        streak += 1;
-        d -= 1;
-      } else {
-        break;
-      }
-    }
-    return streak;
-  }, [workoutsByDay, monthPrefix, viewMonth.year, viewMonth.month]);
-
   const prevMonth = () => {
     setViewMonth((prev) =>
       prev.month === 0
@@ -234,49 +184,6 @@ export function MonthlyStreakWidget({ workouts }: MonthlyStreakWidgetProps) {
           <span className="text-[10px] font-bold text-muted-foreground tabular-nums">
             {activeDaysCount} dias ativos
           </span>
-        </div>
-      </div>
-
-      {/* Métricas resumidas em uma linha */}
-      <div className="px-4 py-2 border-b border-border bg-surface-1/30 flex items-center justify-between gap-4 text-[10px]">
-        <div className="flex items-center gap-1">
-          <div className="p-1 rounded-md bg-orange-500/10 text-warning">
-            <Flame className="size-3" />
-          </div>
-          <div className="flex flex-col items-start gap-0.5">
-            <p className="uppercase tracking-wider text-subtle-foreground">
-              Sequência atual
-            </p>
-            <p className="text-xs font-bold tabular-nums text-foreground">
-              {currentStreak} dia{currentStreak !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          <div className="p-1 rounded-md bg-brand-blue/10 text-brand-blue">
-            <TimerIcon className="size-3" />
-          </div>
-          <div className="flex flex-col items-start gap-0.5">
-            <p className="uppercase tracking-wider text-subtle-foreground">
-              Total sessões
-            </p>
-            <p className="text-xs font-bold tabular-nums text-foreground">
-              {totalWorkoutsInMonth}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 ml-auto">
-          <div className="p-1 rounded-md bg-surface-2 text-muted-foreground">
-            <MapPin className="size-3" />
-          </div>
-          <div className="flex flex-col items-start gap-0.5">
-            <p className="uppercase tracking-wider text-subtle-foreground">
-              Maior sequência
-            </p>
-            <p className="text-xs font-bold tabular-nums text-foreground">
-              {maxStreak} dia{maxStreak !== 1 ? "s" : ""}
-            </p>
-          </div>
         </div>
       </div>
 
