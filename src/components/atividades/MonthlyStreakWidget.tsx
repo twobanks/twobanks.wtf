@@ -37,11 +37,29 @@ function getSaoPauloDateString(date: Date): string {
 }
 
 function parseSaoPauloDate(isoOrDate: string): string {
-  const datePart = isoOrDate.split("T")[0];
+  if (!isoOrDate) return "";
+
+  // Tenta interpretar como ISO completo (YYYY-MM-DDTHH:mm:ss...)
+  const isoDate = new Date(isoOrDate);
+  if (!isNaN(isoDate.getTime())) {
+    return getSaoPauloDateString(isoDate);
+  }
+
+  // Tenta como YYYY-MM-DD (apenas data)
+  const datePart = isoOrDate.split("T")[0].split(" ")[0];
   const [y, m, d] = datePart.split("-").map(Number);
-  if (!y || !m || !d) return datePart;
-  const spDate = new Date(y, m - 1, d, 12, 0, 0);
-  return getSaoPauloDateString(spDate);
+  if (y && m && d) {
+    return getSaoPauloDateString(new Date(y, m - 1, d, 12, 0, 0));
+  }
+
+  // Tenta como DD/MM/YYYY (formato pré-formatado pt-BR)
+  const dmy = datePart.split("/").map(Number);
+  if (dmy.length === 3 && dmy[0] && dmy[1] && dmy[2]) {
+    const [dd, mm, yyyy] = dmy;
+    return getSaoPauloDateString(new Date(yyyy, mm - 1, dd, 12, 0, 0));
+  }
+
+  return datePart;
 }
 
 interface MonthlyStreakWidgetProps {

@@ -6,6 +6,7 @@ import {
   PaginatedWorkoutsResult,
   RaceWorkoutItem,
   TabType,
+  WorkoutSummaryItem,
 } from "@/actions/atividades";
 import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
 import {
@@ -38,6 +39,7 @@ interface AtividadesViewProps {
   runData: ModalityDataset;
   initialWorkoutsPage: PaginatedWorkoutsResult;
   initialRaceWorkouts: RaceWorkoutItem[];
+  allWorkouts: WorkoutSummaryItem[];
   userId: string;
 }
 
@@ -339,6 +341,7 @@ export function AtividadesView({
   runData,
   initialWorkoutsPage,
   initialRaceWorkouts,
+  allWorkouts,
   userId,
 }: AtividadesViewProps) {
   const [activeSection, setActiveSection] =
@@ -635,7 +638,7 @@ export function AtividadesView({
               </div>
             </div>
 
-            <MonthlyStreakWidget workouts={workoutsPage.items} />
+            <MonthlyStreakWidget workouts={allWorkouts} />
           </section>
         )}
 

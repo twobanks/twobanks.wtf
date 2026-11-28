@@ -1,5 +1,9 @@
 import { getPublicOwnerId } from "@/lib/authz";
-import { fetchRaceWorkouts, fetchWorkoutsPage } from "@/actions/atividades";
+import {
+  fetchAllWorkoutsForYear,
+  fetchRaceWorkouts,
+  fetchWorkoutsPage,
+} from "@/actions/atividades";
 import { AtividadesView, ModalityDataset } from "@/components/AtividadesView";
 import { db } from "@/db";
 import { stravaWorkouts } from "@/db/schema";
@@ -84,12 +88,13 @@ export default async function AtividadesPage() {
   const userId = await getPublicOwnerId();
   const currentYear = String(new Date().getFullYear());
 
-  const [bikeData, runData, initialWorkoutsPage, initialRaceWorkouts] =
+  const [bikeData, runData, initialWorkoutsPage, initialRaceWorkouts, allWorkouts] =
     await Promise.all([
       getModalityDataset(BIKE_TYPES, userId),
       getModalityDataset(RUN_TYPES, userId),
       fetchWorkoutsPage({ tab: "todas", year: currentYear, page: 1, userId }),
       fetchRaceWorkouts({ tab: "todas", userId }),
+      fetchAllWorkoutsForYear({ year: currentYear, userId }),
     ]);
 
   const availableYears = Array.from(
@@ -108,6 +113,7 @@ export default async function AtividadesPage() {
       runData={runData}
       initialWorkoutsPage={initialWorkoutsPage}
       initialRaceWorkouts={initialRaceWorkouts}
+      allWorkouts={allWorkouts}
       userId={userId}
     />
   );

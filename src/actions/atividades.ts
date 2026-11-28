@@ -148,6 +148,56 @@ export async function fetchWorkoutsPage({
   };
 }
 
+/**
+ * Busca TODAS as atividades de um usuário para um ano específico, sem paginação.
+ * Usado pelo MonthlyStreakWidget para agrupar por dia independente da página.
+ */
+export async function fetchAllWorkoutsForYear({
+  year,
+  userId,
+}: {
+  year: string;
+  userId: string;
+}): Promise<WorkoutSummaryItem[]> {
+  const typesFilter = [...BIKE_TYPES, ...RUN_TYPES];
+
+  const startOfYear = `${year}-01-01`;
+  const endOfYear = `${Number(year) + 1}-01-01`;
+
+  const rows = await db
+    .select({
+      id: stravaWorkouts.id,
+      name: stravaWorkouts.name,
+      type: stravaWorkouts.type,
+      distance: stravaWorkouts.distance,
+      movingTime: stravaWorkouts.movingTime,
+      averageSpeed: stravaWorkouts.averageSpeed,
+      totalElevationGain: stravaWorkouts.totalElevationGain,
+      startDate: stravaWorkouts.startDate,
+    })
+    .from(stravaWorkouts)
+    .where(
+      and(
+        inArray(stravaWorkouts.type, typesFilter),
+        sql`${stravaWorkouts.startDate} >= ${startOfYear}`,
+        sql`${stravaWorkouts.startDate} < ${endOfYear}`,
+        eq(stravaWorkouts.userId, userId)
+      )
+    )
+    .orderBy(desc(stravaWorkouts.startDate));
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    distance: row.distance,
+    movingTime: row.movingTime,
+    averageSpeed: row.averageSpeed,
+    totalElevationGain: row.totalElevationGain,
+    startDate: row.startDate,
+  }));
+}
+
 export async function fetchRaceWorkouts({
   tab = "todas",
   userId,
