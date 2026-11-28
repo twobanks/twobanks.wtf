@@ -41,25 +41,19 @@ function parseSaoPauloDate(isoOrDate: string): string {
 
   const trimmed = isoOrDate.trim();
 
-  // Caso 1: ISO completo com hora e fuso (ex.: 2026-11-25T08:00:00.000Z)
-  // new Date() interpreta como UTC; convertemos para São Paulo.
-  if (trimmed.includes("T")) {
-    const isoDate = new Date(trimmed);
-    if (!isNaN(isoDate.getTime())) {
-      return getSaoPauloDateString(isoDate);
-    }
-    return trimmed;
-  }
+  // startDate representa um dia de treino (data civil), não um instante com fuso.
+  // Extraímos apenas a parte da data (YYYY-MM-DD) independentemente do formato
+  // de origem (ISO com hora, apenas data, ou DD/MM/YYYY), evitando deslocamentos
+  // de fuso que fariam 25/11 virar 24/11 em São Paulo.
+  const datePart = trimmed.split("T")[0].split(" ")[0];
 
-  // Caso 2: Apenas data (YYYY-MM-DD) — data civil sem fuso.
-  // Retorna diretamente: "2026-11-25" é 25 de novembro independentemente de fuso.
-  const datePart = trimmed.split(" ")[0];
+  // Caso 1: YYYY-MM-DD (data civil)
   const ymd = datePart.split("-").map(Number);
   if (ymd.length === 3 && ymd[0] && ymd[1] && ymd[2]) {
     return `${String(ymd[0]).padStart(4, "0")}-${String(ymd[1]).padStart(2, "0")}-${String(ymd[2]).padStart(2, "0")}`;
   }
 
-  // Caso 3: DD/MM/YYYY (formato pré-formatado pt-BR)
+  // Caso 2: DD/MM/YYYY (formato pré-formatado pt-BR)
   const dmy = datePart.split("/").map(Number);
   if (dmy.length === 3 && dmy[0] && dmy[1] && dmy[2]) {
     const [dd, mm, yyyy] = dmy;
