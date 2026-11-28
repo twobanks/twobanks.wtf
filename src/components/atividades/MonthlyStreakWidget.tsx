@@ -39,13 +39,18 @@ function getSaoPauloDateString(date: Date): string {
 function parseSaoPauloDate(isoOrDate: string): string {
   if (!isoOrDate) return "";
 
-  // Tenta interpretar como ISO completo (YYYY-MM-DDTHH:mm:ss...)
+  // Tenta interpretar como ISO completo com hora (YYYY-MM-DDTHH:mm:ss...)
+  // new Date() com string ISO é interpretado como UTC, o que é correto aqui
+  // pois o fuso será corrigido por getSaoPauloDateString
   const isoDate = new Date(isoOrDate);
-  if (!isNaN(isoDate.getTime())) {
+  if (!isNaN(isoDate.getTime()) && isoOrDate.includes("T")) {
     return getSaoPauloDateString(isoDate);
   }
 
-  // Tenta como YYYY-MM-DD (apenas data)
+  // Tenta como YYYY-MM-DD (apenas data, sem hora)
+  // IMPORTANTE: new Date("2026-11-25") é interpretado como UTC meia-noite,
+  // o que em São Paulo (UTC-3) vira 21:00 do dia anterior. Por isso usamos
+  // new Date(y, m-1, d) que interpreta como hora LOCAL do navegador.
   const datePart = isoOrDate.split("T")[0].split(" ")[0];
   const [y, m, d] = datePart.split("-").map(Number);
   if (y && m && d) {
