@@ -336,6 +336,101 @@ const RIDE_TYPES = [
   "EBikeRide",
 ];
 
+// ============================================================================
+// Estatísticas do atleta via Strava Web API (/athletes/{id}/stats)
+// Documentação: https://developers.strava.com/docs/reference/#api-Athletes-getStats
+// ============================================================================
+
+export interface StravaTotals {
+  count: number;
+  distance: number; // metros
+  moving_time: number; // segundos
+  elapsed_time: number; // segundos
+  elevation_gain: number; // metros
+  achievement_count: number;
+}
+
+export interface StravaAthleteStats {
+  biggest_ride_distance: number | null;
+  biggest_climb_elevation: number | null;
+  recent_ride_totals: StravaTotals;
+  recent_run_totals: StravaTotals;
+  recent_swim_totals: StravaTotals;
+  ytd_ride_totals: StravaTotals;
+  ytd_run_totals: StravaTotals;
+  ytd_swim_totals: StravaTotals;
+  all_ride_totals: StravaTotals;
+  all_run_totals: StravaTotals;
+  all_swim_totals: StravaTotals;
+}
+
+export interface StravaAthleteStatsResult {
+  platform: "strava";
+  athleteId: string;
+  stats: StravaAthleteStats | null;
+  syncedAt: Date;
+  error?: string;
+}
+
+const DEFAULT_STRAVA_ATHLETE_ID = "28981595";
+
+export function hasStravaCredentials(): boolean {
+  return Boolean(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET && env.STRAVA_REFRESH_TOKEN);
+}
+
+export async function fetchStravaAthleteStats(
+  athleteId: string = DEFAULT_STRAVA_ATHLETE_ID,
+): Promise<StravaAthleteStatsResult> {
+  if (!hasStravaCredentials()) {
+    return {
+      platform: "strava",
+      athleteId,
+      stats: null,
+      syncedAt: new Date(),
+      error: "Credenciais do Strava não configuradas (STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET / STRAVA_REFRESH_TOKEN)",
+    };
+  }
+
+  try {
+    const token = await getStravaToken();
+
+    const response = await fetchWithRetry(
+      `https://www.strava.com/api/v3/athletes/${athleteId}/stats`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      },
+      [429, 500, 502, 503, 504],
+    );
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => "");
+      throw new Error(
+        `Strava athletes stats endpoint falhou (${response.status}): ${errText}`,
+      );
+    }
+
+    const stats = (await response.json()) as StravaAthleteStats;
+
+    return {
+      platform: "strava",
+      athleteId,
+      stats,
+      syncedAt: new Date(),
+    };
+  } catch (_error) {
+    console.warn("Erro ao buscar estatísticas do atleta Strava:", _error);
+    return {
+      platform: "strava",
+      athleteId,
+      stats: null,
+      syncedAt: new Date(),
+      error:
+        _error instanceof Error ? _error.message : "Erro desconhecido ao buscar estatísticas do Strava",
+    };
+  }
+}
+
 function getCurrentYearSaoPaulo(): number {
   const yearStr = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
