@@ -557,3 +557,41 @@ export const creditCardAdjustmentsRelations = relations(creditCardAdjustments, (
   }),
 }));
 
+// ============================================================================
+// Tabelas do módulo de Games (Steam + PSN)
+// ============================================================================
+
+export const gamePlatformEnum = pgEnum("game_platform", ["steam", "psn"]);
+
+export const games = pgTable("games", {
+  id: text("id").primaryKey(),
+  platform: gamePlatformEnum("platform").notNull(),
+  externalId: text("external_id").notNull(),
+  title: text("title").notNull(),
+  playtimeMinutes: integer("playtime_minutes").default(0).notNull(),
+  trophiesEarned: integer("trophies_earned").default(0).notNull(),
+  trophiesTotal: integer("trophies_total").default(0).notNull(),
+  lastPlayedAt: timestamp("last_played_at", { mode: "date" }),
+  coverUrl: text("cover_url"),
+  genre: text("genre"),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  rawPayload: jsonb("raw_payload"),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+});
+
+export const gameSyncState = pgTable("game_sync_state", {
+  id: serial("id").primaryKey(),
+  platform: gamePlatformEnum("platform").notNull().unique(),
+  status: text("status").notNull().default("missing_credentials"),
+  message: text("message"),
+  syncedAt: timestamp("synced_at", { mode: "date" }),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+});
+
+export type Game = InferSelectModel<typeof games>;
+export type GameSyncState = InferSelectModel<typeof gameSyncState>;
+
+

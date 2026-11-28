@@ -16,6 +16,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/atividades": { title: "atividades", color: "#6FC5EF" },
   "/viagens": { title: "viagens", color: "#f5b114" },
   "/fotos": { title: "fotos", color: "#EEE400" },
+  "/games": { title: "games", color: "#1B2838" },
   "/login": { title: "login" },
   "/admin/carteira": { title: "carteira" },
 };

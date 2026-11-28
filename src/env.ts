@@ -28,6 +28,14 @@ const envSchema = z.object({
   STRAVA_CLIENT_SECRET: z.string().optional(),
   STRAVA_REFRESH_TOKEN: z.string().optional(),
 
+  // Steam Web API (módulo de Games)
+  STEAM_API_KEY: z.string().optional(),
+  STEAM_ID: z.string().optional(),
+
+  // PlayStation Network (módulo de Games)
+  PSN_NPSSO_TOKEN: z.string().optional(),
+  PSN_ACCOUNT_ID: z.string().optional(),
+
   // Cloudflare R2 (opcional — módulo de Fotos)
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

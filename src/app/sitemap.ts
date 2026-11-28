@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/sobre",
     "/fotos",
     "/atividades",
+    "/games",
     "/viagens",
     "/login",
   ].map((route) => ({

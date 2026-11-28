@@ -14,6 +14,7 @@ export const ROUTES = {
     VIAGENS: "/viagens",
     VIAGEM: (slug: string) => `/viagens/${slug}`,
     VIAGEM_DIA: (slug: string, dia: string) => `/viagens/${slug}/${dia}`,
+    GAMES: "/games",
   },
 
   ADMIN: {
