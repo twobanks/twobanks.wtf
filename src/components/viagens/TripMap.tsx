@@ -55,7 +55,7 @@ export default function TripMap({
     stateRef.current = { is3D, isSatellite, isDarkTheme }
   }, [is3D, isSatellite, isDarkTheme])
 
-  const { plannedSegmentsList, completedSegments, bounds } = useMemo(() => {
+  const { plannedSegmentsList, fullPlannedRoute, completedSegments, bounds } = useMemo(() => {
     const b = new mapboxgl.LngLatBounds()
     let hasBounds = false
 
@@ -72,20 +72,32 @@ export default function TripMap({
 
     const decodedPolyline = decodeSafe(plannedPolyline)
 
+    // Segmentos detalhados por dia (a partir de plannedSegments / plannedPolyline)
     const segments: [number, number][][] =
       plannedSegments && plannedSegments.length > 0
         ? plannedSegments
         : decodedPolyline.length > 0
           ? [decodedPolyline]
-          : plannedCoordinates && plannedCoordinates.length > 0
-            ? [plannedCoordinates]
-            : []
+          : []
 
+    // Rota planejada contínua (plannedCoordinates) — cobre dias sem GPX
+    const fullPlannedRoute: [number, number][] =
+      plannedCoordinates && plannedCoordinates.length > 0
+        ? plannedCoordinates
+        : []
+
+    // Estende bounds com os segmentos detalhados
     segments.forEach((seg) => {
       seg.forEach((c) => {
         b.extend(c)
         hasBounds = true
       })
+    })
+
+    // Estende bounds também com a rota planejada contínua (garante enquadrar últimos dias)
+    fullPlannedRoute.forEach((c) => {
+      b.extend(c)
+      hasBounds = true
     })
 
     const completed: [number, number][][] = []
@@ -109,6 +121,7 @@ export default function TripMap({
 
     return {
       plannedSegmentsList: segments,
+      fullPlannedRoute,
       completedSegments: completed,
       bounds: hasBounds ? b : null,
     }
@@ -180,6 +193,39 @@ export default function TripMap({
           "line-width": 4,
           "line-opacity": completedSegments.length > 0 ? 0.55 : 0.9,
           "line-dasharray": [2, 1.5],
+        },
+      })
+    }
+
+    // Linha contínua da rota planejada (plannedCoordinates) — visível até nos dias sem GPX
+    if (
+      fullPlannedRoute.length > 0 &&
+      !map.getSource("full-planned-route-source")
+    ) {
+      map.addSource("full-planned-route-source", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: {},
+              geometry: { type: "LineString", coordinates: fullPlannedRoute },
+            },
+          ],
+        },
+      })
+
+      map.addLayer({
+        id: "full-planned-route-layer",
+        type: "line",
+        source: "full-planned-route-source",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": THEME_BLUE,
+          "line-width": 2,
+          "line-opacity": 0.35,
+          "line-dasharray": [1, 1],
         },
       })
     }
