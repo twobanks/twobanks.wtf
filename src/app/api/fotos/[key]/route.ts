@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { r2Delete } from "@/lib/r2";
 import { auth } from "@/auth";
+import { db } from "@/db";
+import { photos } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +22,17 @@ export async function DELETE(
       return NextResponse.json({ error: "Chave não informada." }, { status: 400 });
     }
 
-    await r2DecodeKey(key);
-    await r2Delete(decodeURIComponent(key));
+    if (!key.startsWith("fotos/")) {
+      throw new Error("Chave inválida.");
+    }
+
+    const decodedKey = decodeURIComponent(key);
+
+    // Exclui do banco de dados
+    await db.delete(photos).where(eq(photos.r2Key, decodedKey));
+
+    // Exclui do R2
+    await r2Delete(decodedKey);
 
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -29,12 +41,5 @@ export async function DELETE(
       { error: "Falha ao excluir fotografia." },
       { status: 500 }
     );
-  }
-}
-
-async function r2DecodeKey(key: string): Promise<void> {
-  // Valida que a chave começa com o prefixo esperado
-  if (!key.startsWith("fotos/")) {
-    throw new Error("Chave inválida.");
   }
 }

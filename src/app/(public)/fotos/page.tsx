@@ -20,9 +20,10 @@ export const metadata: Metadata = {
 };
 
 export default async function FotosPage() {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos`, {
-    cache: "no-store",
-  });
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos?destination=fotos`,
+    { cache: "no-store" }
+  );
   const photos = res.ok ? (await res.json()).photos ?? [] : [];
 
   return <FotografiasView photos={photos} />;

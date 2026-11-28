@@ -17,6 +17,9 @@ interface PhotoItem {
   key: string;
   size: number;
   uploadedAt: string;
+  displayDestinations: "fotos" | "viagens" | "both";
+  tripSlug?: string | null;
+  tripDaySlug?: string | null;
 }
 
 export function FotosAdminClient() {
@@ -29,6 +32,9 @@ export function FotosAdminClient() {
     title: "",
     description: "",
     capturedAt: "",
+    displayDestinations: "fotos" as "fotos" | "viagens" | "both",
+    tripSlug: "",
+    tripDaySlug: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -104,12 +110,23 @@ export function FotosAdminClient() {
           capturedAt: form.capturedAt || new Date().toISOString().split("T")[0],
           camera: { model: "Desconhecida" },
           location: { name: "", region: "", latitude: 0, longitude: 0 },
+          displayDestinations: form.displayDestinations,
+          tripSlug: form.tripSlug || undefined,
+          tripDaySlug: form.tripDaySlug || undefined,
         }),
       });
       if (!metaRes.ok) throw new Error("Falha ao salvar metadados");
 
       setSuccess("Foto enviada com sucesso.");
-      setForm({ file: null, title: "", description: "", capturedAt: "" });
+      setForm({
+        file: null,
+        title: "",
+        description: "",
+        capturedAt: "",
+        displayDestinations: "fotos",
+        tripSlug: "",
+        tripDaySlug: "",
+      });
       setOpenUpload(false);
       await fetchPhotos();
     } catch (e) {
@@ -211,6 +228,17 @@ export function FotosAdminClient() {
                       <p className="text-xs text-muted-foreground">
                         {photo.capturedAt} • {photo.location.name}
                       </p>
+                      <span
+                        className={`text-xs px-2 py-1 rounded-full ${
+                          photo.displayDestinations === "both"
+                            ? "bg-blue-50 text-blue-700 border border-blue-200"
+                            : photo.displayDestinations === "viagens"
+                            ? "bg-purple-50 text-purple-700 border border-purple-200"
+                            : "bg-gray-50 text-gray-700 border border-gray-200"
+                        }`}
+                      >
+                        {photo.displayDestinations}
+                      </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -280,6 +308,47 @@ export function FotosAdminClient() {
                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Exibir em</label>
+              <select
+                value={form.displayDestinations}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    displayDestinations: e.target.value as "fotos" | "viagens" | "both",
+                  }))
+                }
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="fotos">Apenas /fotos</option>
+                <option value="viagens">Apenas /viagens</option>
+                <option value="both">Ambos (/fotos e /viagens)</option>
+              </select>
+            </div>
+            {form.displayDestinations === "viagens" || form.displayDestinations === "both" ? (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Slug da Viagem (opcional)</label>
+                  <input
+                    type="text"
+                    value={form.tripSlug}
+                    onChange={(e) => setForm((prev) => ({ ...prev, tripSlug: e.target.value }))}
+                    placeholder="ex: nordiminas-grande-sertao"
+                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Slug do Dia da Viagem (opcional)</label>
+                  <input
+                    type="text"
+                    value={form.tripDaySlug}
+                    onChange={(e) => setForm((prev) => ({ ...prev, tripDaySlug: e.target.value }))}
+                    placeholder="ex: dia-01"
+                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  />
+                </div>
+              </>
+            ) : null}
             <div className="flex items-center justify-between pt-4">
               <button
                 type="button"

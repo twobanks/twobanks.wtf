@@ -115,16 +115,26 @@ export const books = pgTable("book", {
   updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
 })
 
+export const photoDestinationEnum = pgEnum("photo_destination", [
+  "fotos",
+  "viagens",
+  "both",
+]);
+
 export const photos = pgTable("photo", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   title: text("title").notNull(),
   imageUrl: text("imageUrl").notNull(),
+  r2Key: text("r2_key"),
   camera: text("camera"),
   lens: text("lens"),
   aperture: text("aperture"),
   shutterSpeed: text("shutterSpeed"),
   iso: text("iso"),
   location: text("location"),
+  displayDestinations: photoDestinationEnum("display_destinations").default("fotos").notNull(),
+  tripSlug: text("trip_slug"),
+  tripDaySlug: text("trip_day_slug"),
   userId: text("userId")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),

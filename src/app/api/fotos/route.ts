@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
-import { r2ListPhotos, r2SaveMetadata, r2PublicUrl, r2Delete } from "@/lib/r2";
+import {
+  r2ListPhotos,
+  r2SaveMetadata,
+  r2PublicUrl,
+  r2Delete,
+} from "@/lib/r2";
 import { auth } from "@/auth";
+import { db } from "@/db";
+import { photos } from "@/db/schema";
+import { getPhotosByDestination } from "@/actions/fotos";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const photos = await r2ListPhotos();
+    const session = await auth();
+    const { searchParams } = new URL(req.url);
+    const destination = (searchParams.get("destination") as
+      | "fotos"
+      | "viagens"
+      | "both") ?? "fotos";
+
+    // Busca fotos do banco de dados filtrando por destino
+    const photos = await getPhotosByDestination(destination);
+
     return NextResponse.json({ photos });
   } catch (error) {
     console.error("[API/fotos] Erro ao listar fotos:", error);
@@ -34,6 +51,9 @@ export async function POST(req: Request) {
       capturedAt,
       camera,
       location,
+      displayDestinations = "fotos",
+      tripSlug,
+      tripDaySlug,
     } = body;
 
     if (!key) {
@@ -57,6 +77,23 @@ export async function POST(req: Request) {
     };
 
     await r2SaveMetadata({ key, metadata });
+
+    // Salva metadados no banco de dados com destino de exibição
+    await db.insert(photos).values({
+      title,
+      imageUrl: r2PublicUrl(key),
+      r2Key: key,
+      camera: camera?.model ?? null,
+      lens: camera?.lens ?? null,
+      aperture: camera?.aperture ?? null,
+      shutterSpeed: camera?.shutterSpeed ?? null,
+      iso: camera?.iso ? String(camera.iso) : null,
+      location: location?.name ?? null,
+      displayDestinations,
+      tripSlug: tripSlug ?? null,
+      tripDaySlug: tripDaySlug ?? null,
+      userId: session.user.id,
+    });
 
     return NextResponse.json({ photo: metadata }, { status: 201 });
   } catch (error) {

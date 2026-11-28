@@ -1,9 +1,10 @@
+import Image from "next/image"
 import TripMap from "@/components/viagens/TripMapLoader"
 import TripElevationChart from "@/components/viagens/TripElevationChart"
 import { EmptyState } from "@/components/patterns"
 import { formatDatePtBr, formatElevation, getEnrichedTripBySlug } from "@/lib/viagens"
 import { formatKm } from "@/lib/utils"
-import { ArrowLeft, Calendar, Sunrise } from "lucide-react"
+import { ArrowLeft, Calendar, Sunrise, Image as ImageIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -74,6 +75,24 @@ export default async function ViagemDetalhePage({
     trip.status === "completed"
       ? trip.completedDaysCount
       : trip.rideDaysCount
+
+  const tripPhotosRes = await fetch(
+    `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/fotos/trip/${encodeURIComponent(trip.slug)}`,
+    { cache: "no-store" }
+  );
+  const tripPhotos: TripPhoto[] = tripPhotosRes.ok
+    ? (await tripPhotosRes.json()).photos ?? []
+    : [];
+
+  interface TripPhoto {
+    id: string;
+    title: string;
+    imageUrl: string;
+    displayDestinations: "fotos" | "viagens" | "both";
+    tripSlug?: string | null;
+    tripDaySlug?: string | null;
+    createdAt: Date;
+  }
 
   return (
     <main className="min-h-screen w-full overflow-x-hidden pt-6 pb-24 space-y-8">
@@ -261,6 +280,33 @@ export default async function ViagemDetalhePage({
             </section>
           )}
         </>
+      )}
+      {tripPhotos.length > 0 && (
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mb-4">
+            Fotografias da Viagem
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {tripPhotos.map((photo) => (
+              <div
+                key={photo.id}
+                className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface-1"
+              >
+                <Image
+                  src={photo.imageUrl}
+                  alt={photo.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 360px"
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/20 to-transparent">
+                  <h3 className="text-sm font-medium text-white">{photo.title}</h3>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </main>
   )
