@@ -7,6 +7,7 @@ import {
   RaceWorkoutItem,
   TabType,
 } from "@/actions/atividades";
+import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
 import {
   ArrowUpRight,
   BarChart3,
@@ -633,6 +634,8 @@ export function AtividadesView({
                 )}
               </div>
             </div>
+
+            <MonthlyStreakWidget workouts={workoutsPage.items} />
           </section>
         )}
 
