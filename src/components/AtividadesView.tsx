@@ -514,9 +514,9 @@ export function AtividadesView({
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         {/* TAB 1: INFORMAÇÕES (Estilo Editorial + Barra de Proporção) */}
         {activeSection === "informacoes" && (
-          <section className="space-y-10">
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             {/* Bloco 1: Acumulado Histórico */}
-            <div className="space-y-6">
+            <div className="space-y-6 lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
