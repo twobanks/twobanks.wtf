@@ -4,11 +4,22 @@ import { toggleGearStatus } from "@/actions/gear";
 import { getGearCategoryInfo, GearItem } from "@/lib/gear";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMemo, useState } from "react";
 
-const GEAR_CATEGORIES: { key: string; label: string; icon: string }[] = [
+const CATEGORY_OPTIONS: { key: string; label: string; icon: string }[] = [
+  { key: "all", label: "Todas", icon: "📦" },
   { key: "watch", label: "Relógio", icon: "⌚" },
   { key: "shoe", label: "Tênis", icon: "👟" },
   { key: "bike", label: "Bicicleta", icon: "🚴" },
+];
+
+const STATUS_OPTIONS: { key: string; label: string }[] = [
+  { key: "all", label: "Todos" },
+  { key: "active", label: "Ativos" },
+  { key: "retired", label: "Aposentados" },
 ];
 
 interface EquipamentosAdminClientProps {
@@ -18,23 +29,69 @@ interface EquipamentosAdminClientProps {
 export default function EquipamentosAdminClient({
   allGear,
 }: EquipamentosAdminClientProps) {
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [toggling, setToggling] = useState<Set<string>>(new Set());
+
+  const filteredGear = useMemo(() => {
+    return allGear.filter((item) => {
+      const matchCategory =
+        categoryFilter === "all" || item.category === categoryFilter;
+      const matchStatus =
+        statusFilter === "all" || item.status === statusFilter;
+      return matchCategory && matchStatus;
+    });
+  }, [allGear, categoryFilter, statusFilter]);
+
+  const countsByCategory = useMemo(() => {
+    const counts: Record<string, number> = { all: allGear.length };
+    for (const item of allGear) {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    }
+    return counts;
+  }, [allGear]);
+
+  const countsByStatus = useMemo(() => {
+    const counts: Record<string, number> = { all: allGear.length };
+    for (const item of allGear) {
+      counts[item.status] = (counts[item.status] || 0) + 1;
+    }
+    return counts;
+  }, [allGear]);
+
   const handleToggle = async (gearId: string) => {
-    const result = await toggleGearStatus(gearId);
-    if (!result.ok) {
-      alert(result.message);
+    setToggling((prev) => new Set([...prev, gearId]));
+    try {
+      const result = await toggleGearStatus(gearId);
+      if (!result.ok) {
+        alert(result.message);
+      }
+    } finally {
+      setToggling((prev) => {
+        const next = new Set(prev);
+        next.delete(gearId);
+        return next;
+      });
     }
   };
 
   const handleSync = async () => {
     try {
       const res = await fetch("/api/sync-gears");
-      if (res.ok) {
-        // Gear data will be refetched on next load
+      if (!res.ok) {
+        alert("Erro ao sincronizar com Strava.");
       }
     } catch (_error) {
       alert("Erro ao sincronizar com Strava.");
     }
   };
+
+  const formatDistanceKm = (km: number | null) => {
+    if (!km) return "0 km";
+    return km.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " km";
+  };
+
+  const isToggling = (id: string) => toggling.has(id);
 
   return (
     <div className="space-y-8">
@@ -48,90 +105,130 @@ export default function EquipamentosAdminClient({
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleSync}>
+          <Button onClick={handleSync} disabled={isToggling("sync")}>
             <RefreshCw className="size-4 mr-2" />
             Sincronizar Strava
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-12">
-        {/* Filtros */}
-        <div className="md:col-span-3 space-y-4">
-          <div className="p-4 rounded-xl border bg-card border-border">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-4">
-              Filtrar por categoria
-            </h3>
-            <div className="space-y-2">
-              {GEAR_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.key}
-                  onClick={() => {}}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-surface-1 text-sm font-medium text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  <span>{cat.icon} {cat.label}</span>
-                </button>
-              ))}
+      {filteredGear.length === 0 ? (
+        <div className="p-8 text-center text-subtle-foreground">
+          Nenhum equipamento cadastrado. Sincronize com o Strava para importar seus equipamentos automaticamente.
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <Tabs defaultValue="all" onValueChange={setCategoryFilter}>
+                <TabsList className="w-full">
+                  {CATEGORY_OPTIONS.map((cat) => (
+                    <TabsTrigger
+                      key={cat.key}
+                      value={cat.key}
+                      className={`w-full justify-start px-3 py-2 text-sm font-medium border border-transparent ${
+                        categoryFilter === cat.key
+                          ? "bg-surface-2 text-foreground shadow-sm"
+                          : "text-muted-foreground hover:bg-surface-2"
+                      }`}
+                    >
+                      {cat.icon} {cat.label} ({countsByCategory[cat.key] || 0})
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+
+            <div className="md:col-span-4">
+              <Tabs defaultValue="all" onValueChange={setStatusFilter}>
+                <TabsList className="w-full">
+                  {STATUS_OPTIONS.map((st) => (
+                    <TabsTrigger
+                      key={st.key}
+                      value={st.key}
+                      className={`w-full justify-start px-3 py-2 text-sm font-medium border border-transparent ${
+                        statusFilter === st.key
+                          ? "bg-surface-2 text-foreground shadow-sm"
+                          : "text-muted-foreground hover:bg-surface-2"
+                      }`}
+                    >
+                      {st.label} ({countsByStatus[st.key] || 0})
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
           </div>
-        </div>
 
-        {/* Lista de equipamentos */}
-        <div className="md:col-span-9">
-          {allGear.length === 0 ? (
-            <div className="p-8 text-center text-subtle-foreground">
-              Nenhum equipamento cadastrado. Sincronize com o Strava para importar seus equipamentos automaticamente.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {allGear.map((item) => {
-                const info = getGearCategoryInfo(item.category);
-                const isActive = item.status === "active";
-                return (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-xl border bg-card border-border flex justify-between items-center hover:bg-surface-2/50 transition-colors group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl">{info.icon}</span>
-                      <div>
-                        <p className="font-medium text-foreground">
-                          {item.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground truncate max-w-xs">
-                          {item.brandName || ""} {item.modelName || ""}
-                          {item.distanceKm != null
-                            ? ` • ${item.distanceKm.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} km`
-                            : ""}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                          isActive
-                            ? "bg-success-subtle text-success border success/20"
-                            : "bg-muted text-muted-foreground border border-muted/30"
-                        }`}
-                      >
-                        {isActive ? "Ativo" : "Aposentado"}
-                      </span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleToggle(item.id)}
-                        className="px-2 py-1.5 text-xs"
-                      >
-                        {isActive ? "Aposentar" : "Reativar"}
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+          <div className="rounded-xl border bg-card border-border overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-24">Categoria</TableHead>
+                  <TableHead>Nome / Marca / Modelo</TableHead>
+                  <TableHead className="text-right w-24">Quilometragem</TableHead>
+                  <TableHead className="w-20">Status</TableHead>
+                  <TableHead className="w-20">Ação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredGear.map((item) => {
+                  const info = getGearCategoryInfo(item.category);
+                  const isActive = item.status === "active";
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium text-foreground">
+                        <span className="text-lg">{info.icon}</span>{" "}
+                        {info.label}
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground truncate max-w-xs">
+                        {item.name}
+                        {item.brandName || item.modelName ? (
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                            {item.brandName || ""} {item.modelName || ""}
+                          </p>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-right text-sm font-medium tabular-nums text-foreground">
+                        {formatDistanceKm(item.distanceKm)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            isActive ? "success" : "outline"
+                          }
+                          className={`text-xs ${
+                            isActive
+                              ? "bg-success-subtle text-success border-success/20"
+                              : "bg-muted text-muted-foreground border border-muted/30"
+                          }`}
+                        >
+                          {isActive ? "Ativo" : "Aposentado"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleToggle(item.id)}
+                          disabled={isToggling(item.id)}
+                          className="px-2 py-1 text-xs"
+                        >
+                          {isToggling(item.id)
+                            ? "…"
+                            : isActive
+                              ? "Aposentar"
+                              : "Reativar"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
