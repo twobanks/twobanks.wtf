@@ -7,6 +7,43 @@ import { fetchWithRetry } from "@/lib/http"
 const DEFAULT_USER_ID = "b3c34ca9-ee8a-489a-aca6-78004baf1cbf"
 const delay = (ms: number) => new Promise((res) => setTimeout(res, ms))
 
+function slugifyWatchId(deviceName: string): string {
+  return `watch:${deviceName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")}`
+}
+
+interface StravaAthlete {
+  id: number
+  firstname: string
+  lastname: string
+  city: string | null
+  state: string | null
+  country: string | null
+  shoes: StravaGearSummary[]
+  bikes: StravaGearSummary[]
+}
+
+interface StravaGearSummary {
+  id: string
+  name: string
+  distance: number
+}
+
+interface StravaGearDetail {
+  id: string
+  name: string
+  nickname: string | null
+  brand_name: string | null
+  model_name: string | null
+  description: string | null
+  distance: number | null
+  resource_state: number | null
+  frame_type: number | null
+}
+
 export async function getStravaToken() {
   const tokenResponse = await fetchWithRetry(
     "https://www.strava.com/oauth/token",
@@ -81,6 +118,7 @@ export interface StravaActivity {
   suffer_score?: number | null
   gear?: { id: string } | null
   gear_id?: string | null
+  device_name?: string | null
   map?: { summary_polyline: string } | null
   start_date_local: string
   timezone?: string | null
@@ -264,10 +302,183 @@ export async function deleteStravaActivity(activityId: string) {
   await db.delete(stravaWorkouts).where(eq(stravaWorkouts.id, activityId))
 }
 
+/**
+ * Insere ou atualiza um registro de equipamento, respeitando o status
+ * (active/retired) já definido manualmente — não sobrescreve em updates.
+ */
+async function upsertGearRecord({
+  id,
+  name,
+  nickname,
+  brandName,
+  modelName,
+  distanceMeters,
+  category,
+  userId,
+}: {
+  id: string
+  name: string
+  nickname: string | null
+  brandName: string | null
+  modelName: string | null
+  distanceMeters: number | null
+  category: "watch" | "shoe" | "bike"
+  userId: string
+}) {
+  const distanceKm =
+    distanceMeters != null && distanceMeters > 0
+      ? (distanceMeters / 1000).toFixed(2)
+      : null
+
+  await db
+    .insert(gear)
+    .values({
+      id,
+      name,
+      nickname,
+      brandName,
+      modelName,
+      distance: distanceMeters != null ? String(distanceMeters) : null,
+      distanceKm,
+      resourceState: null,
+      category,
+      status: "active",
+      userId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: gear.id,
+      set: {
+        name,
+        nickname,
+        brandName,
+        modelName,
+        distance: distanceMeters != null ? String(distanceMeters) : null,
+        distanceKm,
+        resourceState: null,
+        category,
+        // Não sobrescreve status se já foi alterado manualmente
+        updatedAt: new Date(),
+      },
+    })
+}
+
+/**
+ * Sincroniza equipamentos do Strava:
+ * - Relógios (watch): extraídos do device_name das atividades
+ * - Tênis (shoe) e Bicicletas (bike): obtidos via GET /athlete (shoes[] e bikes[])
+ *   e detalhados via GET /gear/{id}
+ * - Equipamentos vinculados a atividades (via /gear/{id}) como fallback
+ *
+ * Respeita o status (active/retired) já definido manualmente — não sobrescreve
+ * em atualizações de registros existentes.
+ */
 export async function fetchAndSaveAllGearDetails() {
   try {
     const token = await getStravaToken()
     const userId = DEFAULT_USER_ID
+
+    // ------------------------------------------------------------------
+    // 1. Relógios (watch) a partir do device_name das atividades salvas
+    // ------------------------------------------------------------------
+    const activitiesWithDevice = await db
+      .select({ rawPayload: stravaWorkouts.rawPayload })
+      .from(stravaWorkouts)
+      .where(sql`${stravaWorkouts.rawPayload}->>'device_name' IS NOT NULL`)
+
+    const watchMap = new Map<string, { id: string; name: string }>()
+    for (const { rawPayload } of activitiesWithDevice) {
+      const payload = rawPayload as Record<string, unknown>
+      const deviceName = payload.device_name as string | undefined
+      if (!deviceName) continue
+
+      const watchId = slugifyWatchId(deviceName)
+      if (watchMap.has(watchId)) continue
+
+      watchMap.set(watchId, { id: watchId, name: deviceName })
+    }
+
+    for (const [watchId, watch] of watchMap) {
+      await upsertGearRecord({
+        id: watchId,
+        name: watch.name,
+        nickname: null,
+        brandName: null,
+        modelName: null,
+        distanceMeters: null,
+        category: "watch",
+        userId,
+      })
+    }
+
+    // ------------------------------------------------------------------
+    // 2. Tênis (shoe) e Bicicletas (bike) via GET /athlete
+    // ------------------------------------------------------------------
+    const athleteResponse = await fetchWithRetry(
+      "https://www.strava.com/api/v3/athlete",
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      },
+      [429, 500, 502, 503, 504]
+    )
+
+    if (athleteResponse.ok) {
+      const athlete = (await athleteResponse.json()) as StravaAthlete
+
+      const allGearSummaries = [
+        ...(athlete.shoes ?? []).map((g) => ({
+          ...g,
+          category: "shoe" as const,
+        })),
+        ...(athlete.bikes ?? []).map((g) => ({
+          ...g,
+          category: "bike" as const,
+        })),
+      ]
+
+      for (const summary of allGearSummaries) {
+        if (!summary.id) continue
+
+        const detailResponse = await fetchWithRetry(
+          `https://www.strava.com/api/v3/gear/${summary.id}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          },
+          [429, 500, 502, 503, 504]
+        )
+
+        let brandName: string | null = null
+        let modelName: string | null = null
+        let distanceMeters: number | null = summary.distance ?? null
+
+        if (detailResponse.ok) {
+          const detail = (await detailResponse.json()) as StravaGearDetail
+          brandName = detail.brand_name ?? null
+          modelName = detail.model_name ?? null
+          if (detail.distance != null) distanceMeters = detail.distance
+        }
+
+        await upsertGearRecord({
+          id: summary.id,
+          name: summary.name,
+          nickname: null,
+          brandName,
+          modelName,
+          distanceMeters,
+          category: summary.category,
+          userId,
+        })
+
+        await delay(100)
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 3. Equipamentos já vinculados a atividades (via /gear/{id})
+    // ------------------------------------------------------------------
     const distinctGearIds = await db
       .selectDistinct({ gearId: stravaWorkouts.gearId })
       .from(stravaWorkouts)
@@ -275,6 +486,8 @@ export async function fetchAndSaveAllGearDetails() {
 
     for (const { gearId } of distinctGearIds) {
       if (!gearId) continue
+      if (watchMap.has(gearId)) continue
+
       const response = await fetchWithRetry(
         `https://www.strava.com/api/v3/gear/${gearId}`,
         {
@@ -291,44 +504,18 @@ export async function fetchAndSaveAllGearDetails() {
         ? "bike"
         : "shoe"
 
-      await db
-        .insert(gear)
-        .values({
-          id: gearData.id,
-          name: gearData.name ?? "Equipamento",
-          nickname: gearData.nickname ?? null,
-          brandName: gearData.brand_name ?? null,
-          modelName: gearData.model_name ?? null,
-          distance: gearData.distance ? String(gearData.distance) : null,
-          distanceKm:
-            distanceMeters > 0
-              ? (distanceMeters / 1000).toFixed(2)
-              : null,
-          resourceState: gearData.resource_state ?? null,
-          category,
-          status: "active",
-          userId,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: gear.id,
-          set: {
-            name: gearData.name ?? "Equipamento",
-            nickname: gearData.nickname ?? null,
-            brandName: gearData.brand_name ?? null,
-            modelName: gearData.model_name ?? null,
-            distance: gearData.distance ? String(gearData.distance) : null,
-            distanceKm:
-              distanceMeters > 0
-                ? (distanceMeters / 1000).toFixed(2)
-                : null,
-            resourceState: gearData.resource_state ?? null,
-            category,
-            // Não sobrescreve status se já foi alterado manualmente
-            updatedAt: new Date(),
-          },
-        })
+      await upsertGearRecord({
+        id: gearData.id,
+        name: gearData.name ?? "Equipamento",
+        nickname: gearData.nickname ?? null,
+        brandName: gearData.brand_name ?? null,
+        modelName: gearData.model_name ?? null,
+        distanceMeters: distanceMeters > 0 ? distanceMeters : null,
+        category,
+        userId,
+      })
+
+      await delay(100)
     }
   } catch (_error) {
     console.error("Erro ao sincronizar equipamentos:", _error)
