@@ -5,6 +5,7 @@ import {
   Camera,
   Compass,
   Disc3,
+  Gamepad,
   LogIn,
   User,
   Wallet,
@@ -19,6 +20,7 @@ const PUBLIC_NAV_ITEMS = [
   { href: "/atividades", label: "Atividades", icon: Activity },
   { href: "/viagens", label: "Viagens", icon: Compass },
   { href: "/fotos", label: "Fotos", icon: Camera },
+  { href: "/games", label: "Games", icon: Gamepad },
 ];
 
 export interface NowPlayingTrack {

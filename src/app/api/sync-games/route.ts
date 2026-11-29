@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
-import { syncGamesAction } from "@/actions/sync-games";
+import { syncGamesFromSteam } from "@/actions/games";
 
 export async function GET() {
   const session = await auth();
@@ -9,8 +9,15 @@ export async function GET() {
   }
 
   try {
-    const result = await syncGamesAction();
-    return NextResponse.json(result, { status: result.ok ? 200 : 207 });
+    const result = await syncGamesFromSteam();
+    if (!result.ok) {
+      return NextResponse.json({ error: result.message }, { status: 400 });
+    }
+    return NextResponse.json({
+      success: true,
+      message: result.message,
+      synced: result.synced ?? 0,
+    });
   } catch (_error) {
     console.error("Erro ao sincronizar games:", _error);
     return NextResponse.json(

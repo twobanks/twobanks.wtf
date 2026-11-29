@@ -1,6 +1,6 @@
 import { getPublicOwnerId } from "@/lib/authz";
 import { fetchGames } from "@/actions/games";
-import { GamesView } from "@/components/games/GamesView";
+import GamesView from "@/components/games/GamesView";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

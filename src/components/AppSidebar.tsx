@@ -28,6 +28,7 @@ import {
   TrendingUp,
   Wallet,
   Watch,
+  Gamepad,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -48,6 +49,7 @@ const contentItems = [
   { title: "Livros", href: "/admin/livros", icon: BookOpen },
   { title: "Fotos", href: "/admin/fotos", icon: Camera },
   { title: "Equipamentos", href: "/admin/equipamentos", icon: Watch },
+  { title: "Games", href: "/admin/games", icon: Gamepad },
 ]
 
 const styleSidebar = {

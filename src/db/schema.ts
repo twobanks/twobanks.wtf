@@ -576,9 +576,11 @@ export const games = pgTable("games", {
   externalId: text("external_id").notNull(),
   title: text("title").notNull(),
   playtimeMinutes: integer("playtime_minutes").default(0).notNull(),
+  playtime2WeeksMinutes: integer("playtime_2weeks_minutes").default(0).notNull(),
   trophiesEarned: integer("trophies_earned").default(0).notNull(),
   trophiesTotal: integer("trophies_total").default(0).notNull(),
   lastPlayedAt: timestamp("last_played_at", { mode: "date" }),
+  iconUrl: text("icon_url"),
   coverUrl: text("cover_url"),
   genre: text("genre"),
   userId: text("user_id")
