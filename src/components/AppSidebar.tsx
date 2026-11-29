@@ -26,7 +26,8 @@ import {
   Repeat,
   ShoppingBasket,
   TrendingUp,
-  Wallet
+  Wallet,
+  Watch,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -46,6 +47,7 @@ const contentItems = [
   { title: "Blog", href: "/admin/blog", icon: FileText },
   { title: "Livros", href: "/admin/livros", icon: BookOpen },
   { title: "Fotos", href: "/admin/fotos", icon: Camera },
+  { title: "Equipamentos", href: "/admin/equipamentos", icon: Watch },
 ]
 
 const styleSidebar = {

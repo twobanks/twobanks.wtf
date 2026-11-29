@@ -179,6 +179,9 @@ export const stravaWorkouts = pgTable("strava_workout", {
   streamPayload: jsonb("streamPayload"),
 })
 
+export const gearCategoryEnum = pgEnum("gear_category", ["watch", "shoe", "bike"]);
+export const gearStatusEnum = pgEnum("gear_status", ["active", "retired"]);
+
 export const gear = pgTable("gear", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -186,9 +189,13 @@ export const gear = pgTable("gear", {
   brandName: text("brand_name"),
   modelName: text("model_name"),
   distance: text("distance"),
+  distanceKm: numeric("distance_km"),
   resourceState: integer("resource_state"),
-  category: text("category").notNull().default("Tênis"),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  category: gearCategoryEnum("category").notNull().default("shoe"),
+  status: gearStatusEnum("status").notNull().default("active"),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull().$onUpdate(() => new Date()),
 })
 
 export const transactionTypeEnum = pgEnum('transaction_type', [

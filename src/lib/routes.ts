@@ -37,6 +37,7 @@ export const ROUTES = {
     TAREFAS: "/admin/tarefas",
     CONTRATOS: "/admin/contratos",
     TOKENS: "/admin/tokens",
+    EQUIPAMENTOS: "/admin/equipamentos",
   },
 } as const;
 

@@ -8,6 +8,7 @@ import {
   TabType,
   WorkoutSummaryItem,
 } from "@/actions/atividades";
+import { fetchGear, GearItem } from "@/actions/gear";
 import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
 import {
   ArrowUpRight,
@@ -22,7 +23,7 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 export type SectionTab = "informacoes" | "atividades" | "provas";
 
@@ -30,6 +31,33 @@ export interface ModalityDataset {
   totalMeters: number;
   maxMeters: number;
   metersByYear: Record<string, number>;
+}
+
+export interface StravaAthleteSummary {
+  run: {
+    distanceKm: number;
+    elevationM: number;
+    timeSeconds: number;
+    count: number;
+  };
+  ride: {
+    distanceKm: number;
+    elevationM: number;
+    timeSeconds: number;
+    count: number;
+  };
+  other: {
+    distanceKm: number;
+    elevationM: number;
+    timeSeconds: number;
+    count: number;
+  };
+  total: {
+    distanceKm: number;
+    elevationM: number;
+    timeSeconds: number;
+    count: number;
+  };
 }
 
 interface AtividadesViewProps {
@@ -41,6 +69,8 @@ interface AtividadesViewProps {
   initialRaceWorkouts: RaceWorkoutItem[];
   allWorkouts: WorkoutSummaryItem[];
   userId: string;
+  athleteStats?: StravaAthleteSummary | null;
+  initialGear?: GearItem[];
 }
 
 const BIKE_TYPE_ICONS: Record<string, string> = {
@@ -343,6 +373,8 @@ export function AtividadesView({
   initialRaceWorkouts,
   allWorkouts,
   userId,
+  athleteStats,
+  initialGear,
 }: AtividadesViewProps) {
   const [activeSection, setActiveSection] =
     useState<SectionTab>("informacoes");
@@ -352,9 +384,22 @@ export function AtividadesView({
     useState<PaginatedWorkoutsResult>(initialWorkoutsPage);
   const [raceWorkouts, setRaceWorkouts] =
     useState<RaceWorkoutItem[]>(initialRaceWorkouts);
+  const [gearItems, setGearItems] = useState<GearItem[]>(
+    initialGear ?? []
+  );
+  const [gearTab, setGearTab] = useState<"active" | "retired">("active");
   const [isPending, startTransition] = useTransition();
   const [isLoadingRaces, startRaceTransition] = useTransition();
   const workoutsSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!initialGear) {
+      fetchGear({ userId, status: "active" }).then(setGearItems);
+    }
+  }, [userId, initialGear]);
+
+  const activeGear = gearItems.filter((g) => g.status === "active");
+  const retiredGear = gearItems.filter((g) => g.status === "retired");
 
   function loadWorkouts(
     nextModality: TabType,
@@ -639,6 +684,80 @@ export function AtividadesView({
             </div>
 
             <MonthlyStreakWidget workouts={allWorkouts} />
+
+            {/* Strava Athlete Stats - Blocos por modalidade (clicáveis para filtrar) */}
+            {athleteStats && (
+              <div className="lg:col-span-2 space-y-6">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+                  Estatísticas do Atleta (Strava)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <StatBlock
+                    title="Corrida"
+                    value={athleteStats.run.distanceKm}
+                    unit="km"
+                    elevation={athleteStats.run.elevationM}
+                    time={athleteStats.run.timeSeconds}
+                    count={athleteStats.run.count}
+                    icon="/icons/running.svg"
+                    onClick={() => {
+                      setModality("corrida");
+                      setActiveSection("atividades");
+                    }}
+                  />
+                  <StatBlock
+                    title="Ciclismo"
+                    value={athleteStats.ride.distanceKm}
+                    unit="km"
+                    elevation={athleteStats.ride.elevationM}
+                    time={athleteStats.ride.timeSeconds}
+                    count={athleteStats.ride.count}
+                    icon="/icons/bike.svg"
+                    onClick={() => {
+                      setModality("bike");
+                      setActiveSection("atividades");
+                    }}
+                  />
+                  <StatBlock
+                    title="Outros"
+                    value={athleteStats.other.distanceKm}
+                    unit="km"
+                    elevation={athleteStats.other.elevationM}
+                    time={athleteStats.other.timeSeconds}
+                    count={athleteStats.other.count}
+                    icon={LayoutGrid}
+                    onClick={() => {
+                      setModality("todas");
+                      setActiveSection("atividades");
+                    }}
+                  />
+                  <StatBlock
+                    title="Total"
+                    value={athleteStats.total.distanceKm}
+                    unit="km"
+                    elevation={athleteStats.total.elevationM}
+                    time={athleteStats.total.timeSeconds}
+                    count={athleteStats.total.count}
+                    icon={Trophy}
+                    _accent="brand-blue"
+                    onClick={() => {
+                      setModality("todas");
+                      setActiveSection("atividades");
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Equipamentos - Abas ATIVO / APOSENTADO */}
+            <div className="lg:col-span-2">
+              <GearTabsSection
+                activeGear={activeGear}
+                retiredGear={retiredGear}
+                gearTab={gearTab}
+                setGearTab={setGearTab}
+              />
+            </div>
           </section>
         )}
 
@@ -773,4 +892,203 @@ export function AtividadesView({
       </main>
     </div>
   );
+function StatBlock({
+  title,
+  value,
+  unit,
+  elevation,
+  time,
+  count,
+  icon,
+  onClick,
+  _accent,
+}: {
+  title: string;
+  value: number;
+  unit: string;
+  elevation: number;
+  time: number;
+  count: number;
+  icon: string | React.ComponentType<{ className?: string }>;
+  onClick: () => void;
+  _accent?: string;
+}) {
+  const h = Math.floor(time / 3600);
+  const m = Math.floor((time % 3600) / 60);
+  const timeStr = h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}min`;
+  const isIconComponent = typeof icon !== "string";
+  const IconComponent = isIconComponent ? (icon as React.ComponentType<{ className?: string }>) : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group/card border rounded-xl p-4 bg-surface-1 hover:bg-surface-2 transition-colors cursor-pointer text-left"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="shrink-0 p-2 rounded-lg bg-surface-2">
+          {isIconComponent && IconComponent ? (
+            <IconComponent className="size-5 text-muted-foreground" />
+          ) : (
+            <img
+              src={icon as string}
+              alt=""
+              className="size-5 object-contain brightness-0 invert dark:invert"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+        <div>
+          <p className="text-[10px] uppercase tracking-wider text-subtle-foreground">
+            {title}
+          </p>
+          <p className="text-xl font-bold tabular-nums text-foreground">
+            {value.toLocaleString("pt-BR")} {unit}
+          </p>
+          <div className="flex items-center gap-1 text-xs text-subtle-foreground mt-1">
+            <span>↑{elevation} m</span>
+            <span className="mx-1">•</span>
+            <span>{timeStr}</span>
+            <span className="mx-1">•</span>
+            <span>{count} atividades</span>
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+function GearTabsSection({
+  activeGear,
+  retiredGear,
+  gearTab,
+  setGearTab,
+}: {
+  activeGear: GearItem[];
+  retiredGear: GearItem[];
+  gearTab: "active" | "retired";
+  setGearTab: (tab: "active" | "retired") => void;
+}) {
+  const currentGear = gearTab === "active" ? activeGear : retiredGear;
+
+  const CATEGORY_ICONS: Record<string, string> = {
+    watch: "⌚",
+    shoe: "👟",
+    bike: "🚴",
+  };
+
+  const CATEGORY_LABELS: Record<string, string> = {
+    watch: "Relógio",
+    shoe: "Tênis",
+    bike: "Bicicleta",
+  };
+
+  const formatDistanceKm = (km: number | null) => {
+    if (!km) return "0 km";
+    return km.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " km";
+  };
+
+  const shoeWearBadge = (km: number | null) => {
+    if (!km) return null;
+    if (km >= 500) return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-warning-subtle text-warning border warning/20">
+        Desgaste elevado
+      </span>
+    );
+    if (km >= 300) return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-info-subtle text-info border info/20">
+        Próximo do limite
+      </span>
+    );
+    return null;
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+          Equipamentos
+        </h3>
+        <div className="inline-flex items-center p-1 rounded-lg bg-surface-1 border border-border">
+          <button
+            type="button"
+            onClick={() => setGearTab("active")}
+            aria-pressed={gearTab === "active"}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              gearTab === "active"
+                ? "bg-surface-2 text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            ATIVO ({activeGear.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setGearTab("retired")}
+            aria-pressed={gearTab === "retired"}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              gearTab === "retired"
+                ? "bg-surface-2 text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            APOSENTADO ({retiredGear.length})
+          </button>
+        </div>
+      </div>
+
+      {currentGear.length === 0 ? (
+        <p className="text-xs text-subtle-foreground text-center py-4">
+          Nenhum equipamento {
+            gearTab === "active" ? "ativo" : "aposentado"
+          } cadastrado.
+        </p>
+      ) : (
+        <div className="grid gap-3">
+          {currentGear.map((item) => {
+            const catInfo = CATEGORY_ICONS[item.category] || "📦";
+            const catLabel = CATEGORY_LABELS[item.category] || item.category;
+            return (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-card border-border hover:bg-surface-2/50 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{catInfo}</span>
+                  <div>
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {catLabel}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="text-right hidden sm:block">
+                    <p className="text-sm font-bold tabular-nums text-foreground">
+                      {formatDistanceKm(item.distanceKm)}
+                    </p>
+                    <p className="text-[10px] text-subtle-foreground">
+                      km acumulados
+                    </p>
+                  </div>
+                  {item.category === "shoe" && shoeWearBadge(item.distanceKm)}
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
+                      item.status === "active"
+                        ? "bg-success-subtle text-success border success/20"
+                        : "bg-muted text-muted-foreground border border-muted/30"
+                    }`}
+                  >
+                    {item.status === "active" ? "Ativo" : "Aposentado"}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 }

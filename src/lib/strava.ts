@@ -267,6 +267,7 @@ export async function deleteStravaActivity(activityId: string) {
 export async function fetchAndSaveAllGearDetails() {
   try {
     const token = await getStravaToken()
+    const userId = DEFAULT_USER_ID
     const distinctGearIds = await db
       .selectDistinct({ gearId: stravaWorkouts.gearId })
       .from(stravaWorkouts)
@@ -285,7 +286,10 @@ export async function fetchAndSaveAllGearDetails() {
       if (!response.ok) continue
 
       const gearData = await response.json()
-      const category = gearData.frame_type ? "Bicicleta" : "Tênis"
+      const distanceMeters = Number(gearData.distance || 0)
+      const category: "watch" | "shoe" | "bike" = gearData.frame_type
+        ? "bike"
+        : "shoe"
 
       await db
         .insert(gear)
@@ -296,8 +300,15 @@ export async function fetchAndSaveAllGearDetails() {
           brandName: gearData.brand_name ?? null,
           modelName: gearData.model_name ?? null,
           distance: gearData.distance ? String(gearData.distance) : null,
+          distanceKm:
+            distanceMeters > 0
+              ? (distanceMeters / 1000).toFixed(2)
+              : null,
           resourceState: gearData.resource_state ?? null,
           category,
+          status: "active",
+          userId,
+          createdAt: new Date(),
           updatedAt: new Date(),
         })
         .onConflictDoUpdate({
@@ -308,8 +319,13 @@ export async function fetchAndSaveAllGearDetails() {
             brandName: gearData.brand_name ?? null,
             modelName: gearData.model_name ?? null,
             distance: gearData.distance ? String(gearData.distance) : null,
+            distanceKm:
+              distanceMeters > 0
+                ? (distanceMeters / 1000).toFixed(2)
+                : null,
             resourceState: gearData.resource_state ?? null,
             category,
+            // Não sobrescreve status se já foi alterado manualmente
             updatedAt: new Date(),
           },
         })
