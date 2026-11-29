@@ -33,33 +33,6 @@ export interface ModalityDataset {
   metersByYear: Record<string, number>;
 }
 
-export interface StravaAthleteSummary {
-  run: {
-    distanceKm: number;
-    elevationM: number;
-    timeSeconds: number;
-    count: number;
-  };
-  ride: {
-    distanceKm: number;
-    elevationM: number;
-    timeSeconds: number;
-    count: number;
-  };
-  other: {
-    distanceKm: number;
-    elevationM: number;
-    timeSeconds: number;
-    count: number;
-  };
-  total: {
-    distanceKm: number;
-    elevationM: number;
-    timeSeconds: number;
-    count: number;
-  };
-}
-
 interface AtividadesViewProps {
   availableYears: string[];
   defaultYear: string;
@@ -69,7 +42,6 @@ interface AtividadesViewProps {
   initialRaceWorkouts: RaceWorkoutItem[];
   allWorkouts: WorkoutSummaryItem[];
   userId: string;
-  athleteStats?: StravaAthleteSummary | null;
   initialGear?: GearItem[];
 }
 
@@ -373,7 +345,6 @@ export function AtividadesView({
   initialRaceWorkouts,
   allWorkouts,
   userId,
-  athleteStats,
   initialGear,
 }: AtividadesViewProps) {
   const [activeSection, setActiveSection] =
@@ -685,70 +656,6 @@ export function AtividadesView({
 
             <MonthlyStreakWidget workouts={allWorkouts} />
 
-            {/* Strava Athlete Stats - Blocos por modalidade (clicáveis para filtrar) */}
-            {athleteStats && (
-              <div className="lg:col-span-2 space-y-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
-                  Estatísticas do Atleta (Strava)
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <StatBlock
-                    title="Corrida"
-                    value={athleteStats.run.distanceKm}
-                    unit="km"
-                    elevation={athleteStats.run.elevationM}
-                    time={athleteStats.run.timeSeconds}
-                    count={athleteStats.run.count}
-                    icon="/icons/running.svg"
-                    onClick={() => {
-                      setModality("corrida");
-                      setActiveSection("atividades");
-                    }}
-                  />
-                  <StatBlock
-                    title="Ciclismo"
-                    value={athleteStats.ride.distanceKm}
-                    unit="km"
-                    elevation={athleteStats.ride.elevationM}
-                    time={athleteStats.ride.timeSeconds}
-                    count={athleteStats.ride.count}
-                    icon="/icons/bike.svg"
-                    onClick={() => {
-                      setModality("bike");
-                      setActiveSection("atividades");
-                    }}
-                  />
-                  <StatBlock
-                    title="Outros"
-                    value={athleteStats.other.distanceKm}
-                    unit="km"
-                    elevation={athleteStats.other.elevationM}
-                    time={athleteStats.other.timeSeconds}
-                    count={athleteStats.other.count}
-                    icon={LayoutGrid}
-                    onClick={() => {
-                      setModality("todas");
-                      setActiveSection("atividades");
-                    }}
-                  />
-                  <StatBlock
-                    title="Total"
-                    value={athleteStats.total.distanceKm}
-                    unit="km"
-                    elevation={athleteStats.total.elevationM}
-                    time={athleteStats.total.timeSeconds}
-                    count={athleteStats.total.count}
-                    icon={Trophy}
-                    _accent="brand-blue"
-                    onClick={() => {
-                      setModality("todas");
-                      setActiveSection("atividades");
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
             {/* Equipamentos - Abas ATIVO / APOSENTADO */}
             <div className="lg:col-span-2">
               <GearTabsSection
@@ -892,71 +799,8 @@ export function AtividadesView({
       </main>
     </div>
   );
-function StatBlock({
-  title,
-  value,
-  unit,
-  elevation,
-  time,
-  count,
-  icon,
-  onClick,
-  _accent,
-}: {
-  title: string;
-  value: number;
-  unit: string;
-  elevation: number;
-  time: number;
-  count: number;
-  icon: string | React.ComponentType<{ className?: string }>;
-  onClick: () => void;
-  _accent?: string;
-}) {
-  const h = Math.floor(time / 3600);
-  const m = Math.floor((time % 3600) / 60);
-  const timeStr = h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}min`;
-  const isIconComponent = typeof icon !== "string";
-  const IconComponent = isIconComponent ? (icon as React.ComponentType<{ className?: string }>) : null;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group/card border rounded-xl p-4 bg-surface-1 hover:bg-surface-2 transition-colors cursor-pointer text-left"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="shrink-0 p-2 rounded-lg bg-surface-2">
-          {isIconComponent && IconComponent ? (
-            <IconComponent className="size-5 text-muted-foreground" />
-          ) : (
-            <img
-              src={icon as string}
-              alt=""
-              className="size-5 object-contain brightness-0 invert dark:invert"
-              aria-hidden="true"
-            />
-          )}
-        </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-subtle-foreground">
-            {title}
-          </p>
-          <p className="text-xl font-bold tabular-nums text-foreground">
-            {value.toLocaleString("pt-BR")} {unit}
-          </p>
-          <div className="flex items-center gap-1 text-xs text-subtle-foreground mt-1">
-            <span>↑{elevation} m</span>
-            <span className="mx-1">•</span>
-            <span>{timeStr}</span>
-            <span className="mx-1">•</span>
-            <span>{count} atividades</span>
-          </div>
-        </div>
-      </div>
-    </button>
-  );
 }
+
 function GearTabsSection({
   activeGear,
   retiredGear,
@@ -1090,5 +934,4 @@ function GearTabsSection({
       )}
     </div>
   );
-}
 }
