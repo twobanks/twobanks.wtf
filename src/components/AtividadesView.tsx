@@ -534,8 +534,10 @@ export function AtividadesView({
         {/* TAB 1: INFORMAÇÕES (Estilo Editorial + Barra de Proporção) */}
         {activeSection === "informacoes" && (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            {/* Bloco 1: Acumulado Histórico */}
-            <div className="space-y-6 lg:col-span-2">
+            {/* Linha superior: Distância Total Acumulada + Resumo de 2026 lado a lado */}
+            <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Bloco 1: Distância Total Acumulada */}
+              <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
@@ -657,10 +659,15 @@ export function AtividadesView({
               </div>
             </div>
 
-            <MonthlyStreakWidget workouts={allWorkouts} />
+            </div>
 
-            {/* Equipamentos - Abas ATIVO / APOSENTADO */}
-            <div className="lg:col-span-2">
+            {/* Coluna 1: Calendário / Streak mensal */}
+            <div>
+              <MonthlyStreakWidget workouts={allWorkouts} />
+            </div>
+
+            {/* Coluna 2: Equipamentos - Abas ATIVO / APOSENTADO */}
+            <div>
               <GearTabsSection
                 activeGear={activeGear}
                 retiredGear={retiredGear}
@@ -875,20 +882,17 @@ function GearTabsSection({
           } cadastrado.
         </p>
       ) : (
-        <div className="grid gap-3">
+        <div className="divide-y divide-border rounded-xl border bg-card">
           {currentGear.map((item) => {
             const catInfo = CATEGORY_ICONS[item.category];
             const catLabel = CATEGORY_LABELS[item.category] || item.category;
             const IconComponent = catInfo as React.ComponentType<{ className?: string }>;
 
             return (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-card border-border hover:bg-surface-2/50 transition-colors"
-              >
+              <div key={item.id} className="flex items-center justify-between gap-3 p-3">
                 <div className="flex items-center gap-2">
-                  <IconComponent className="size-5" />
-                  <div>
+                  <IconComponent className="size-5 shrink-0" />
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">
                       {item.name}
                     </p>
@@ -897,7 +901,7 @@ function GearTabsSection({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right hidden sm:block">
                     <p className="text-sm font-bold tabular-nums text-foreground">
                       {formatDistanceKm(item.distanceKm)}
