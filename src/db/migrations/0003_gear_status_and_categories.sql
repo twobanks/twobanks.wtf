@@ -11,6 +11,25 @@ ALTER TABLE "gear" ADD COLUMN IF NOT EXISTS "user_id" text;
 --> statement-breakpoint
 ALTER TABLE "gear" ADD COLUMN IF NOT EXISTS "created_at" timestamp DEFAULT now() NOT NULL;
 --> statement-breakpoint
+-- Preenche distance_km a partir de distance (metros -> km) quando aplicável
+UPDATE "gear" SET "distance_km" = NULLIF("distance", '')::numeric / 1000
+  WHERE "distance" IS NOT NULL AND "distance" <> '' AND "distance_km" IS NULL;
+--> statement-breakpoint
+-- Normaliza valores existentes de category para os valores válidos do enum gear_category
+-- antes de fazer o cast de tipo (evita erro 22P02 com valores como "Tênis")
+UPDATE "gear" SET "category" = 'shoe'
+  WHERE LOWER(TRIM("category")) IN ('tênis', 'tenis', 'shoe', 'sapato', 'running', ' ');
+--> statement-breakpoint
+UPDATE "gear" SET "category" = 'bike'
+  WHERE LOWER(TRIM("category")) IN ('bicicleta', 'bike', 'ciclismo', 'ride', 'mountainbike', 'gravelride');
+--> statement-breakpoint
+UPDATE "gear" SET "category" = 'watch'
+  WHERE LOWER(TRIM("category")) IN ('relógio', 'relogio', 'watch', 'relog');
+--> statement-breakpoint
+-- Fallback seguro: qualquer valor restante que não seja válido vira 'shoe'
+UPDATE "gear" SET "category" = 'shoe'
+  WHERE "category" NOT IN ('watch', 'shoe', 'bike');
+--> statement-breakpoint
 ALTER TABLE "gear" ALTER COLUMN "category" TYPE "gear_category" USING "category"::"gear_category";
 --> statement-breakpoint
 ALTER TABLE "gear" ALTER COLUMN "updated_at" SET DEFAULT now();

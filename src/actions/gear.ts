@@ -33,36 +33,41 @@ export async function fetchGear({
   status?: GearStatus;
   category?: GearCategory;
 }): Promise<GearItem[]> {
-  const conditions = [eq(gear.userId, userId)];
+  try {
+    const conditions = [eq(gear.userId, userId)];
 
-  if (status) {
-    conditions.push(eq(gear.status, status));
+    if (status) {
+      conditions.push(eq(gear.status, status));
+    }
+    if (category) {
+      conditions.push(eq(gear.category, category));
+    }
+
+    const rows = await db
+      .select()
+      .from(gear)
+      .where(and(...conditions))
+      .orderBy(gear.createdAt);
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      nickname: row.nickname ?? null,
+      brandName: row.brandName ?? null,
+      modelName: row.modelName ?? null,
+      distance: row.distance ?? null,
+      distanceKm: row.distanceKm ? Number(row.distanceKm) : null,
+      category: row.category as GearCategory,
+      status: row.status as GearStatus,
+      resourceState: row.resourceState ?? null,
+      userId: row.userId ?? null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
+  } catch (_error) {
+    console.warn("Erro ao buscar equipamentos:", _error);
+    return [];
   }
-  if (category) {
-    conditions.push(eq(gear.category, category));
-  }
-
-  const rows = await db
-    .select()
-    .from(gear)
-    .where(and(...conditions))
-    .orderBy(gear.createdAt);
-
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    nickname: row.nickname ?? null,
-    brandName: row.brandName ?? null,
-    modelName: row.modelName ?? null,
-    distance: row.distance ?? null,
-    distanceKm: row.distanceKm ? Number(row.distanceKm) : null,
-    category: row.category as GearCategory,
-    status: row.status as GearStatus,
-    resourceState: row.resourceState ?? null,
-    userId: row.userId ?? null,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  }));
 }
 
 export async function toggleGearStatus(gearId: string): Promise<{
