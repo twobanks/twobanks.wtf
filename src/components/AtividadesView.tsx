@@ -13,15 +13,18 @@ import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget
 import {
   ArrowUpRight,
   BarChart3,
+  Bike,
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Footprints,
   LayoutGrid,
   List,
   MapPin,
   Mountain,
   Timer,
   Trophy,
+  Watch,
 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -814,10 +817,10 @@ function GearTabsSection({
 }) {
   const currentGear = gearTab === "active" ? activeGear : retiredGear;
 
-  const CATEGORY_ICONS: Record<string, string> = {
-    watch: "⌚",
-    shoe: "👟",
-    bike: "🚴",
+  const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+    watch: Watch,
+    shoe: Footprints,
+    bike: Bike,
   };
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -829,21 +832,6 @@ function GearTabsSection({
   const formatDistanceKm = (km: number | null) => {
     if (!km) return "0 km";
     return km.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " km";
-  };
-
-  const shoeWearBadge = (km: number | null) => {
-    if (!km) return null;
-    if (km >= 500) return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-warning-subtle text-warning border warning/20">
-        Desgaste elevado
-      </span>
-    );
-    if (km >= 300) return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-info-subtle text-info border info/20">
-        Próximo do limite
-      </span>
-    );
-    return null;
   };
 
   return (
@@ -889,15 +877,17 @@ function GearTabsSection({
       ) : (
         <div className="grid gap-3">
           {currentGear.map((item) => {
-            const catInfo = CATEGORY_ICONS[item.category] || "📦";
+            const catInfo = CATEGORY_ICONS[item.category];
             const catLabel = CATEGORY_LABELS[item.category] || item.category;
+            const IconComponent = catInfo as React.ComponentType<{ className?: string }>;
+
             return (
               <div
                 key={item.id}
                 className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-card border-border hover:bg-surface-2/50 transition-colors"
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-lg">{catInfo}</span>
+                  <IconComponent className="size-5" />
                   <div>
                     <p className="text-sm font-medium text-foreground truncate">
                       {item.name}
@@ -916,16 +906,6 @@ function GearTabsSection({
                       km acumulados
                     </p>
                   </div>
-                  {item.category === "shoe" && shoeWearBadge(item.distanceKm)}
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      item.status === "active"
-                        ? "bg-success-subtle text-success border success/20"
-                        : "bg-muted text-muted-foreground border border-muted/30"
-                    }`}
-                  >
-                    {item.status === "active" ? "Ativo" : "Aposentado"}
-                  </span>
                 </div>
               </div>
             );

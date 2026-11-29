@@ -3,17 +3,17 @@
 import { toggleGearStatus } from "@/actions/gear";
 import { getGearCategoryInfo, GearItem } from "@/lib/gear";
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
+import { Bike, Footprints, RefreshCw, Watch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMemo, useState } from "react";
 
-const CATEGORY_OPTIONS: { key: string; label: string; icon: string }[] = [
-  { key: "all", label: "Todas", icon: "📦" },
-  { key: "watch", label: "Relógio", icon: "⌚" },
-  { key: "shoe", label: "Tênis", icon: "👟" },
-  { key: "bike", label: "Bicicleta", icon: "🚴" },
+const CATEGORY_OPTIONS: { key: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: "all", label: "Todas", icon: RefreshCw },
+  { key: "watch", label: "Relógio", icon: Watch },
+  { key: "shoe", label: "Tênis", icon: Footprints },
+  { key: "bike", label: "Bicicleta", icon: Bike },
 ];
 
 const STATUS_OPTIONS: { key: string; label: string }[] = [
@@ -122,7 +122,9 @@ export default function EquipamentosAdminClient({
             <div className="min-w-0">
               <Tabs defaultValue="all" onValueChange={setCategoryFilter}>
                 <TabsList className="inline-flex w-auto max-w-full flex-wrap h-auto gap-2">
-                  {CATEGORY_OPTIONS.map((cat) => (
+                  {CATEGORY_OPTIONS.map((cat) => {
+                const IconComponent = cat.icon;
+                return (
                     <TabsTrigger
                       key={cat.key}
                       value={cat.key}
@@ -132,9 +134,11 @@ export default function EquipamentosAdminClient({
                           : "text-muted-foreground hover:bg-surface-2"
                       }`}
                     >
-                      {cat.icon} {cat.label} ({countsByCategory[cat.key] || 0})
+                    <IconComponent className="size-4 shrink-0 mr-1" />
+                    {cat.label} ({countsByCategory[cat.key] || 0})
                     </TabsTrigger>
-                  ))}
+                );
+              })}
                 </TabsList>
               </Tabs>
             </div>
