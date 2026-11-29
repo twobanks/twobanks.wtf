@@ -17,11 +17,9 @@ CREATE TABLE IF NOT EXISTS "games" (
   "external_id" text NOT NULL,
   "title" text NOT NULL,
   "playtime_minutes" integer DEFAULT 0 NOT NULL,
-  "playtime_2weeks_minutes" integer DEFAULT 0 NOT NULL,
   "trophies_earned" integer DEFAULT 0 NOT NULL,
   "trophies_total" integer DEFAULT 0 NOT NULL,
   "last_played_at" timestamp,
-  "icon_url" text,
   "cover_url" text,
   "genre" text,
   "user_id" text NOT NULL REFERENCES "user"("id") ON DELETE cascade,
@@ -29,6 +27,10 @@ CREATE TABLE IF NOT EXISTS "games" (
   "created_at" timestamp DEFAULT now() NOT NULL,
   "updated_at" timestamp DEFAULT now() NOT NULL
 );
+
+-- Adicionar colunas novas se a tabela já existir (idempotente)
+ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "playtime_2weeks_minutes" integer DEFAULT 0 NOT NULL;
+ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "icon_url" text;
 
 CREATE TABLE IF NOT EXISTS "game_sync_state" (
   "id" serial PRIMARY KEY NOT NULL,
