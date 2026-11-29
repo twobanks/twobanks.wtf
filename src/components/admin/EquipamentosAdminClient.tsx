@@ -118,15 +118,15 @@ export default function EquipamentosAdminClient({
         </div>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-12">
-            <div className="md:col-span-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <Tabs defaultValue="all" onValueChange={setCategoryFilter}>
-                <TabsList className="w-full">
+                <TabsList className="inline-flex w-auto max-w-full flex-wrap h-auto gap-2">
                   {CATEGORY_OPTIONS.map((cat) => (
                     <TabsTrigger
                       key={cat.key}
                       value={cat.key}
-                      className={`w-full justify-start px-3 py-2 text-sm font-medium border border-transparent ${
+                      className={`px-3 py-2 text-sm font-medium border border-transparent whitespace-nowrap transition-colors cursor-pointer ${
                         categoryFilter === cat.key
                           ? "bg-surface-2 text-foreground shadow-sm"
                           : "text-muted-foreground hover:bg-surface-2"
@@ -139,14 +139,14 @@ export default function EquipamentosAdminClient({
               </Tabs>
             </div>
 
-            <div className="md:col-span-4">
+            <div className="min-w-0">
               <Tabs defaultValue="all" onValueChange={setStatusFilter}>
-                <TabsList className="w-full">
+                <TabsList className="inline-flex w-auto max-w-full flex-wrap h-auto gap-2">
                   {STATUS_OPTIONS.map((st) => (
                     <TabsTrigger
                       key={st.key}
                       value={st.key}
-                      className={`w-full justify-start px-3 py-2 text-sm font-medium border border-transparent ${
+                      className={`px-3 py-2 text-sm font-medium border border-transparent whitespace-nowrap transition-colors cursor-pointer ${
                         statusFilter === st.key
                           ? "bg-surface-2 text-foreground shadow-sm"
                           : "text-muted-foreground hover:bg-surface-2"

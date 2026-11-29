@@ -365,7 +365,7 @@ export function AtividadesView({
 
   useEffect(() => {
     if (!initialGear) {
-      fetchGear({ userId, status: "active" }).then(setGearItems);
+      fetchGear({ userId }).then(setGearItems);
     }
   }, [userId, initialGear]);
 

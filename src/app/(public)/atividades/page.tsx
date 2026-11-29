@@ -96,7 +96,7 @@ export default async function AtividadesPage() {
       fetchWorkoutsPage({ tab: "todas", year: currentYear, page: 1, userId }),
       fetchRaceWorkouts({ tab: "todas", userId }),
       fetchAllWorkoutsForYear({ year: currentYear, userId }),
-      fetchGear({ userId, status: "active" }),
+      fetchGear({ userId }),
     ]);
 
   const availableYears = Array.from(
