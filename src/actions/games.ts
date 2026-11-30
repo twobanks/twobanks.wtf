@@ -326,6 +326,10 @@ export async function syncGamesFromPsn(): Promise<{
         },
       });
 
+    console.info(
+      `[PSN Sync] 5. Salvando ${result.games.length} jogo(s) no banco (upsert)...`,
+    );
+    const now = new Date();
     for (const game of result.games) {
       await db
         .insert(games)
@@ -344,8 +348,8 @@ export async function syncGamesFromPsn(): Promise<{
           genre: game.genre ?? null,
           userId,
           rawPayload: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: now,
+          updatedAt: now,
         })
         .onConflictDoUpdate({
           target: games.id,
@@ -361,7 +365,7 @@ export async function syncGamesFromPsn(): Promise<{
             iconUrl: game.coverUrl ?? null,
             coverUrl: game.coverUrl ?? null,
             genre: game.genre ?? null,
-            updatedAt: new Date(),
+            updatedAt: now,
           },
         });
     }

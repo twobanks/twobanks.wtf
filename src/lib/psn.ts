@@ -66,7 +66,27 @@ const PSN_PLAYED_PAGE_LIMIT = 200;
 // Margem de segurança antes do vencimento do access token (ms).
 const TOKEN_SAFETY_MARGIN_MS = 60_000;
 
+// Tempo máximo (ms) permitido para cada requisição externa da PSN.
+const PSN_REQUEST_TIMEOUT_MS = 15_000;
+// Teto máximo de páginas por endpoint paginado (proteção contra loop infinito).
+const PSN_MAX_PAGES = 50;
+
 let accessTokenCache: { accessToken: string; expiresAt: number } | null = null;
+
+/**
+ * Executa uma promessa com um tempo limite. Caso a promessa não se resolva
+ * dentro de `ms`, rejeita com um erro de Timeout, evitando que a Server Action
+ * fique pendurada indefinidamente.
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Timeout após ${ms}ms: ${label}`)), ms);
+  });
+  return (Promise.race([promise, timeoutPromise]) as Promise<T>).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 
 export function hasPsnCredentials(): boolean {
   return Boolean(env.PSN_NPSSO_TOKEN && env.PSN_ACCOUNT_ID);
@@ -100,8 +120,17 @@ export async function getPsnAccessToken(): Promise<string> {
     return accessTokenCache.accessToken;
   }
 
-  const accessCode = await exchangeNpssoForCode(npsso);
-  const tokens = await exchangeCodeForAccessToken(accessCode);
+  console.info("[PSN Sync] 1. Autenticando NPSSO (exchange de access code e access token)...");
+  const accessCode = await withTimeout(
+    exchangeNpssoForCode(npsso),
+    PSN_REQUEST_TIMEOUT_MS,
+    "exchangeNpssoForCode",
+  );
+  const tokens = await withTimeout(
+    exchangeCodeForAccessToken(accessCode),
+    PSN_REQUEST_TIMEOUT_MS,
+    "exchangeCodeForAccessToken",
+  );
 
   const expiresIn = Number(tokens.expiresIn) || 3600;
   const expiresAt = now + expiresIn * 1000 - TOKEN_SAFETY_MARGIN_MS;
@@ -109,6 +138,7 @@ export async function getPsnAccessToken(): Promise<string> {
     accessToken: tokens.accessToken,
     expiresAt: Math.max(expiresAt, now + TOKEN_SAFETY_MARGIN_MS),
   };
+  console.info("[PSN Sync] 1. Autenticação NPSSO concluída.");
   return accessTokenCache.accessToken;
 }
 
@@ -142,6 +172,11 @@ function trophyCountsTotal(
 /**
  * Busca todos os títulos com troféus da conta, respeitando a paginação
  * da PSN (`limit`/`offset`/`nextOffset`).
+ *
+ * Proteções contra loop infinito:
+ * - Para se a página retornar 0 itens.
+ * - Para se `nextOffset` não avançar em relação ao offset anterior.
+ * - Para ao atingir `PSN_MAX_PAGES` páginas.
  */
 async function fetchAllUserTitles(
   authorization: AuthorizationPayload,
@@ -149,20 +184,54 @@ async function fetchAllUserTitles(
 ): Promise<TrophyTitle[]> {
   const titles: TrophyTitle[] = [];
   let offset: number | undefined = 0;
+  let previousOffset: number | null = null;
+  let page = 0;
   do {
-    const response = await getUserTitles(authorization, accountId, {
-      limit: PSN_TITLES_PAGE_LIMIT,
-      offset: offset ?? 0,
-    });
-    titles.push(...response.trophyTitles);
-    offset = response.nextOffset;
-  } while (offset !== undefined);
+    page++;
+    if (page > PSN_MAX_PAGES) {
+      console.warn(
+        `[PSN Sync] 2. Limite máximo de ${PSN_MAX_PAGES} páginas atingido para títulos (troféus). Interrompendo paginação.`,
+      );
+      break;
+    }
+    console.info(
+      `[PSN Sync] 2. Buscando troféus página ${page} (offset ${offset ?? 0})...`,
+    );
+    const response: Awaited<ReturnType<typeof getUserTitles>> = await withTimeout(
+      getUserTitles(authorization, accountId, {
+        limit: PSN_TITLES_PAGE_LIMIT,
+        offset: offset ?? 0,
+      }),
+      PSN_REQUEST_TIMEOUT_MS,
+      "getUserTitles",
+    );
+    const pageTitles = response.trophyTitles;
+    titles.push(...pageTitles);
+    const nextOffset: number | undefined = response.nextOffset;
+    if (
+      pageTitles.length === 0 ||
+      nextOffset === undefined ||
+      nextOffset === previousOffset
+    ) {
+      break;
+    }
+    previousOffset = offset ?? 0;
+    offset = nextOffset;
+  } while (true);
+  console.info(
+    `[PSN Sync] 2. Títulos (troféus) obtidos: ${titles.length} em ${page} página(s).`,
+  );
   return titles;
 }
 
 /**
  * Busca todos os jogos jogados da conta com duração de sessão,
  * respeitando a paginação da PSN.
+ *
+ * Proteções contra loop infinito:
+ * - Para se a página retornar 0 itens.
+ * - Para se `nextOffset` não avançar em relação ao offset anterior.
+ * - Para ao atingir `PSN_MAX_PAGES` páginas.
  */
 async function fetchAllUserPlayedGames(
   authorization: AuthorizationPayload,
@@ -184,13 +253,31 @@ async function fetchAllUserPlayedGames(
     lastPlayedDateTime?: string;
   }> = [];
   let offset: number | undefined = 0;
+  let previousOffset: number | null = null;
+  let page = 0;
   do {
-    const response = await getUserPlayedGames(authorization, accountId, {
-      limit: PSN_PLAYED_PAGE_LIMIT,
-      offset: offset ?? 0,
-    });
+    page++;
+    if (page > PSN_MAX_PAGES) {
+      console.warn(
+        `[PSN Sync] 3. Limite máximo de ${PSN_MAX_PAGES} páginas atingido para jogos jogados. Interrompendo paginação.`,
+      );
+      break;
+    }
+    console.info(
+      `[PSN Sync] 3. Buscando tempo jogado página ${page} (offset ${offset ?? 0})...`,
+    );
+    const response: Awaited<ReturnType<typeof getUserPlayedGames>> =
+      await withTimeout(
+        getUserPlayedGames(authorization, accountId, {
+          limit: PSN_PLAYED_PAGE_LIMIT,
+          offset: offset ?? 0,
+        }),
+        PSN_REQUEST_TIMEOUT_MS,
+        "getUserPlayedGames",
+      );
+    const pageGames = response.titles;
     games.push(
-      ...response.titles.map((t) => ({
+      ...pageGames.map((t) => ({
         titleId: t.titleId,
         name: t.name,
         imageUrl: t.imageUrl ?? undefined,
@@ -198,8 +285,20 @@ async function fetchAllUserPlayedGames(
         lastPlayedDateTime: t.lastPlayedDateTime ?? undefined,
       })),
     );
-    offset = response.nextOffset;
-  } while (offset !== undefined);
+    const nextOffset: number | undefined = response.nextOffset;
+    if (
+      pageGames.length === 0 ||
+      nextOffset === undefined ||
+      nextOffset === previousOffset
+    ) {
+      break;
+    }
+    previousOffset = offset ?? 0;
+    offset = nextOffset;
+  } while (true);
+  console.info(
+    `[PSN Sync] 3. Jogos jogados obtidos: ${games.length} em ${page} página(s).`,
+  );
   return games;
 }
 
@@ -216,6 +315,10 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
   }
 
   const syncedAt = new Date();
+
+  console.info(
+    `[PSN Sync] Iniciando sincronização para accountId="${resolvePsnAccountId()}".`,
+  );
 
   try {
     const authorization: AuthorizationPayload = {
@@ -276,6 +379,10 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
     );
 
     const totalPlaytimeMinutes = games.reduce((sum, g) => sum + g.playtimeMinutes, 0);
+
+    console.info(
+      `[PSN Sync] 4. Sincronização concluída: ${games.length} jogo(s) mesclado(s) (${totalPlaytimeMinutes} minutos totais).`,
+    );
 
     return {
       platform: "psn",
