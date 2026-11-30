@@ -58,6 +58,96 @@ export interface PsnGame {
   externalId: string;
 }
 
+/**
+ * Shape de um item retornado por `getUserPlayedGames` (campos relevantes
+ * para detecção de apps não-jogos).
+ */
+export interface PsnPlayedGameItem {
+  titleId: string;
+  name: string;
+  imageUrl?: string;
+  playDuration?: string;
+  lastPlayedDateTime?: string;
+  category?: string;
+  service?: string;
+}
+
+/**
+ * Lista normalizada (lowercase, sem pontuação) de aplicativos da PSN que
+ * NÃO são jogos (streaming, mídia, utilitários, navegador, loja, etc.).
+ * Usada por `isPsnNonGameApp`.
+ */
+export const NON_GAME_APP_NAMES = [
+  "youtube",
+  "netflix",
+  "plex",
+  "nba",
+  "nbaapp",
+  "spotify",
+  "primevideo",
+  "amazonprimevideo",
+  "disney",
+  "disneyplus",
+  "hbomax",
+  "max",
+  "crunchyroll",
+  "twitch",
+  "appletv",
+  "appletvplus",
+  "paramountplus",
+  "starplus",
+  "globoplay",
+  "telecine",
+  "plutotv",
+  "sharefactory",
+  "mediaplayer",
+  "reprodutordemídia",
+  "internetbrowser",
+  "navegadordeinternet",
+  "playstationstore",
+  "playstationvideo",
+  "playstationmusic",
+  "psremoteplay",
+  "discord",
+] as const;
+
+/**
+ * Categorias da API da PSN que indicam apps não-jogos (streaming/mídia/utilitário).
+ */
+const NON_GAME_CATEGORIES = new Set([
+  "media",
+  "app",
+  "ps4_media",
+  "ps5_media",
+  "video",
+  "music",
+  "browser",
+]);
+
+/**
+ * Identifica se um item da PSN é um aplicativo não-jogo (streaming, mídia,
+ * utilitário, navegador, loja, etc.) e deve ser ignorado na sincronização.
+ *
+ * É uma função pura e testável. Recebe um objeto com campos de
+ * `getUserPlayedGames` (ou similar) e retorna `true` se for um app não-jogo.
+ *
+ * Critérios:
+ * - Por `category` da API da PSN (ex.: "media", "app", "ps4_media", etc.).
+ * - Por nome normalizado (case-insensitive, ignorando ®/™) contra lista
+ *   conhecida de apps não-jogos.
+ */
+export function isPsnNonGameApp(item: PsnPlayedGameItem): boolean {
+  const category = (item.category || "").toLowerCase();
+  if (NON_GAME_CATEGORIES.has(category)) return true;
+
+  const name = normalizeGameName(item.name);
+  if (NON_GAME_APP_NAMES.includes(name as (typeof NON_GAME_APP_NAMES)[number])) {
+    return true;
+  }
+
+  return false;
+}
+
 // Limite máximo de entidades por página suportado pelo endpoint de títulos.
 const PSN_TITLES_PAGE_LIMIT = 800;
 // Limite conservador para o endpoint de jogos jogados (limite não documentado).
@@ -385,8 +475,18 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
     // sem abortar toda a sincronização.
     const games: PsnGame[] = [];
     const matchedPlayedIds = new Set<string>();
+    let filteredNonGameTitles = 0;
     for (const title of titles) {
       try {
+        // Pula títulos que são apps não-jogos (streaming, mídia, utilitário).
+        const titleName = title.trophyTitleName || "";
+        if (NON_GAME_APP_NAMES.includes(
+          normalizeGameName(titleName) as (typeof NON_GAME_APP_NAMES)[number],
+        )) {
+          filteredNonGameTitles++;
+          continue;
+        }
+
         // Tenta múltiplas chaves de fallback para encontrar o tempo jogado:
         // npCommunicationId direto, titleId (com sufixo _00), nome normalizado.
         let played =
@@ -430,10 +530,21 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
         );
       }
     }
+    if (filteredNonGameTitles > 0) {
+      console.info(
+        `[PSN Sync] Filtrados ${filteredNonGameTitles} título(s) não-jogo (apps de mídia/streaming/utilitário) de getUserTitles.`,
+      );
+    }
 
     // 6. Adiciona jogos jogados que não constam em getUserTitles
     // (jogos sem troféus sincronizados, mas com tempo de sessão).
+    let filteredNonGamePlayed = 0;
     for (const played of playedList) {
+      // Pula apps não-jogos (streaming, mídia, utilitário).
+      if (isPsnNonGameApp(played)) {
+        filteredNonGamePlayed++;
+        continue;
+      }
       if (matchedPlayedIds.has(played.titleId)) continue;
       const normName = normalizeGameName(played.name);
       const alreadyByName = games.some(
@@ -455,6 +566,11 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
         genre: null,
         externalId: played.titleId,
       });
+    }
+    if (filteredNonGamePlayed > 0) {
+      console.info(
+        `[PSN Sync] Filtrados ${filteredNonGamePlayed} jogo(s) não-jogo (apps de mídia/streaming/utilitário) de getUserPlayedGames.`,
+      );
     }
 
     games.sort(

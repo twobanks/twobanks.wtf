@@ -3,14 +3,18 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { games, gameSyncState } from "@/db/schema";
-import { and, eq, ilike } from "drizzle-orm";
+import { and, eq, ilike, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
   fetchSteamOwnedGames,
   getSteamPlayerSummary,
   hasSteamCredentials,
 } from "@/lib/steam";
-import { fetchPsnGames, hasPsnCredentials } from "@/lib/psn";
+import {
+  fetchPsnGames,
+  hasPsnCredentials,
+  NON_GAME_APP_NAMES,
+} from "@/lib/psn";
 
 export type GamePlatform = "steam" | "psn" | "all";
 
@@ -368,6 +372,28 @@ export async function syncGamesFromPsn(): Promise<{
             updatedAt: now,
           },
         });
+    }
+
+    // 6. Limpar registros de apps não-jogos já salvos no banco (YouTube, Netflix,
+    // Plex, NBA App, Spotify, etc.) de importações anteriores.
+    console.info(
+      `[PSN Sync] 6. Limpando registros de apps não-jogo já salvos no banco (platform='psn')...`,
+    );
+    const nonGameConditions = NON_GAME_APP_NAMES.map((name) =>
+      ilike(games.title, `%${name}%`),
+    );
+    if (nonGameConditions.length > 0) {
+      const deleted = await db
+        .delete(games)
+        .where(
+          and(
+            eq(games.platform, "psn"),
+            or(...nonGameConditions),
+          ),
+        );
+      console.info(
+        `[PSN Sync] 6. Removidos ${deleted.rowCount ?? 0} registro(s) de app não-jogo do banco.`,
+      );
     }
 
     revalidatePath("/games");
