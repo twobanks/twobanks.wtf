@@ -7,7 +7,8 @@ import {
   syncGamesFromPsn,
 } from "@/actions/games";
 import { GameItem } from "@/actions/games";
-import { GameFilterPlatform } from "@/lib/games";
+import { GameFilterPlatform, getStoreUrl } from "@/lib/games";
+import { getPlatformIcon } from "@/lib/platform-icons";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -17,8 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -26,26 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertCircle,
-  ArrowRight,
-  Gamepad,
-  Hourglass,
-  RefreshCw,
-  Search,
-  ThumbsUp,
-} from "lucide-react";
+import { AlertCircle, RefreshCw, Search } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
-
-// Calculado uma única vez no nível do módulo para evitar Date.now() impuro durante o render
-const TWO_WEEKS_AGO_MS = Date.now() - 14 * 24 * 60 * 60 * 1000;
-
-const ADMIN_TABS: { key: string; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { key: "all", label: "Todos", icon: Gamepad },
-  { key: "recent", label: "Jogados Recentemente", icon: Hourglass },
-  { key: "mostPlayed", label: "Mais Jogados", icon: ThumbsUp },
-  { key: "neverPlayed", label: "Nunca Jogados", icon: ArrowRight },
-];
 
 const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
   { value: "all", label: "Todas" },
@@ -59,8 +40,6 @@ interface GamesAdminClientProps {
     totalGames: number;
     totalPlaytimeMinutes: number;
     totalPlaytimeHours: number;
-    recentGamesCount: number;
-    topGame: GameItem | null;
   };
   userId: string;
 }
@@ -80,7 +59,6 @@ export default function GamesAdminClient({
   initialKpis,
   userId,
 }: GamesAdminClientProps) {
-  const [tab, setTab] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
   const [isSyncingSteam, setIsSyncingSteam] = useState(false);
@@ -94,8 +72,6 @@ export default function GamesAdminClient({
     totalGames: number;
     totalPlaytimeMinutes: number;
     totalPlaytimeHours: number;
-    recentGamesCount: number;
-    topGame: GameItem | null;
   }>(initialKpis);
 
   const reload = useCallback(async () => {
@@ -150,46 +126,15 @@ export default function GamesAdminClient({
   };
 
   const filtered = useMemo(() => {
-    const result = games.filter((g) => {
+    return games.filter((g) => {
       const matchSearch =
         !search ||
         g.title.toLowerCase().includes(search.toLowerCase());
       const matchPlatform =
         platformFilter === "all" || g.platform === platformFilter;
-      if (!matchPlatform) return false;
-      if (tab === "all") return matchSearch;
-      if (tab === "recent") return matchSearch && Boolean(g.lastPlayedAt);
-      if (tab === "mostPlayed") return matchSearch && g.playtimeMinutes > 0;
-      if (tab === "neverPlayed")
-        return matchSearch && g.playtimeMinutes === 0 && !g.lastPlayedAt;
-      return matchSearch;
+      return matchPlatform && matchSearch;
     });
-    result.sort(
-      (a, b) => b.playtimeMinutes - a.playtimeMinutes ||
-        (a.title || "").localeCompare(b.title || "")
-    );
-    return result;
-  }, [games, tab, search, platformFilter]);
-
-  const countsByTab = useMemo(() => {
-    const c: Record<string, number> = { all: games.length };
-    let recent = 0;
-    let mostPlayed = 0;
-    let neverPlayed = 0;
-    for (const g of games) {
-      if (g.playtimeMinutes > 0) mostPlayed++;
-      if (
-        g.lastPlayedAt &&
-        new Date(g.lastPlayedAt).getTime() >= TWO_WEEKS_AGO_MS
-      )
-        recent++;
-      if (g.playtimeMinutes === 0 && !g.lastPlayedAt) neverPlayed++;
-    }
-    c.recent = recent;
-    c.mostPlayed = mostPlayed;
-    c.neverPlayed = neverPlayed;
-    return c;
-  }, [games]);
+  }, [games, search, platformFilter]);
 
   return (
     <div className="space-y-8">
@@ -247,7 +192,7 @@ export default function GamesAdminClient({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-4 rounded-xl border bg-surface-1 border-border">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Total de jogos
@@ -258,7 +203,7 @@ export default function GamesAdminClient({
         </div>
         <div className="p-4 rounded-xl border bg-surface-1 border-border">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Horas totais
+            Tempo total acumulado
           </p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
             {kpis.totalPlaytimeHours.toLocaleString("pt-BR", {
@@ -267,53 +212,9 @@ export default function GamesAdminClient({
             })} h
           </p>
         </div>
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Jogados (2 semanas)
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {kpis.recentGamesCount}
-          </p>
-        </div>
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Top jogo
-          </p>
-          <p className="mt-1 text-sm font-bold tabular-nums text-foreground truncate">
-            {kpis.topGame?.title ?? "—"}
-          </p>
-          {kpis.topGame && (
-            <p className="text-[10px] text-muted-foreground">
-              {formatPlaytime(kpis.topGame.playtimeMinutes)}
-            </p>
-          )}
-        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Tabs defaultValue="all" onValueChange={setTab}>
-            <TabsList className="inline-flex w-auto max-w-full flex-wrap h-auto gap-2">
-              {ADMIN_TABS.map((t) => {
-                const Icon = t.icon;
-                const isActive = tab === t.key;
-                return (
-                  <TabsTrigger
-                    key={t.key}
-                    value={t.key}
-                    className={`px-3 py-2 text-sm font-medium border border-transparent whitespace-nowrap transition-colors cursor-pointer ${isActive
-                      ? "bg-surface-2 text-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-surface-2"}`}
-                  >
-                    <Icon className="size-4 shrink-0 mr-1" />
-                    {t.label} ({countsByTab[t.key] ?? 0})
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </Tabs>
-        </div>
-
         <div className="relative min-w-[200px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <input
@@ -340,11 +241,17 @@ export default function GamesAdminClient({
               <SelectValue placeholder="Todas" />
             </SelectTrigger>
             <SelectContent>
-              {PLATFORM_FILTERS.map((f) => (
-                <SelectItem key={f.value} value={f.value}>
-                  {f.label}
-                </SelectItem>
-              ))}
+              {PLATFORM_FILTERS.map((f) => {
+                const PlatformIcon = getPlatformIcon(f.value).icon;
+                return (
+                  <SelectItem key={f.value} value={f.value}>
+                    <div className="flex items-center gap-2 w-full">
+                      <PlatformIcon className="size-4" />
+                      {f.label}
+                    </div>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>
@@ -359,49 +266,63 @@ export default function GamesAdminClient({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">Capa</TableHead>
-                <TableHead>Jogo</TableHead>
-                <TableHead className="w-20">Plataforma</TableHead>
-                <TableHead className="w-32 text-right">Tempo jogado</TableHead>
-                <TableHead className="w-32">Última sessão</TableHead>
+                <TableHead className="w-20">Capa</TableHead>
+                <TableHead>Nome do Jogo</TableHead>
+                <TableHead className="w-24">Plataforma</TableHead>
+                <TableHead className="w-32 text-right">Tempo Jogado</TableHead>
                 <TableHead className="w-24 text-right">Troféus</TableHead>
+                <TableHead className="w-20 text-right">Link</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((g) => (
-                <TableRow key={g.id}>
-                  <TableCell className="w-16">
-                    {g.iconUrl || g.coverUrl ? (
-                      <img
-                        src={g.iconUrl || g.coverUrl!}
-                        alt={g.title}
-                        className="h-10 w-14 object-cover rounded-lg border border-border"
-                      />
-                    ) : (
-                      <div className="h-10 w-14 rounded-lg border border-border bg-surface-1 flex items-center justify-center text-[10px] text-muted-foreground">
-                        ?
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium text-foreground truncate max-w-xs">
-                    {g.title}
-                  </TableCell>
-                  <TableCell className="w-20">
-                    <Badge variant="outline" className="text-xs w-full">
-                      {g.platform === "steam" ? "Steam" : g.platform.toUpperCase()}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="w-32 text-right text-sm font-medium tabular-nums text-foreground">
-                    {formatPlaytime(g.playtimeMinutes)}
-                  </TableCell>
-                  <TableCell className="w-32 text-sm text-muted-foreground">
-                    {g.lastPlayedAt ? new Date(g.lastPlayedAt).toLocaleDateString("pt-BR") : "—"}
-                  </TableCell>
-                  <TableCell className="w-24 text-right text-xs tabular-nums">
-                    {g.trophiesTotal ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}` : "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {filtered.map((g) => {
+                const PlatformIcon = getPlatformIcon(g.platform).icon;
+                const storeUrl = getStoreUrl(g);
+                return (
+                  <TableRow key={g.id}>
+                    <TableCell className="w-20">
+                      {g.iconUrl || g.coverUrl ? (
+                        <img
+                          src={g.iconUrl || g.coverUrl!}
+                          alt={g.title}
+                          className="h-10 w-14 object-cover rounded-lg border border-border"
+                        />
+                      ) : (
+                        <div className="h-10 w-14 rounded-lg border border-border bg-surface-1 flex items-center justify-center text-[10px] text-muted-foreground">
+                          ?
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground truncate max-w-xs">
+                      {g.title}
+                    </TableCell>
+                    <TableCell className="w-24 flex items-center gap-2">
+                      <PlatformIcon className="size-4" />
+                      <span className="text-xs font-medium text-foreground">
+                        {getPlatformIcon(g.platform).label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="w-32 text-right text-sm font-medium tabular-nums text-foreground">
+                      {formatPlaytime(g.playtimeMinutes)}
+                    </TableCell>
+                    <TableCell className="w-24 text-right text-xs tabular-nums">
+                      {g.trophiesTotal
+                        ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="w-20 text-right">
+                      <a
+                        href={storeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-muted-foreground hover:text-brand-blue underline underline-offset-4"
+                      >
+                        Abrir loja
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
@@ -409,5 +330,3 @@ export default function GamesAdminClient({
     </div>
   );
 }
-
-

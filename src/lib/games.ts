@@ -71,3 +71,10 @@ export function formatPlaytimeDecimal(minutes: number): string {
   }
   return `${Math.round(minutes)} min`;
 }
+
+export function getStoreUrl(game: { platform: string; externalId: string; title: string }): string {
+  if (game.platform === "psn") {
+    return `https://store.playstation.com/en-us/search/${encodeURIComponent(game.title)}`;
+  }
+  return `https://store.steampowered.com/app/${game.externalId}/`;
+}
