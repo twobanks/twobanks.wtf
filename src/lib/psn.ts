@@ -143,18 +143,40 @@ export async function getPsnAccessToken(): Promise<string> {
 }
 
 /**
- * Converte uma duração ISO 8601 da PSN (`PT228H56M33S`, `PT56M33S`,
- * `PT1H`, `PT30S`, etc.) em minutos arredondados.
- * Retorna 0 para valores ausentes ou inválidos.
+ * Normaliza um nome de jogo para comparação case-insensitive,
+ * removendo espaços extras, pontuação e caracteres especiais.
+ */
+function normalizeGameName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[®™©]/g, "")
+    .replace(/[^a-z0-9]/g, "")
+    .trim();
+}
+
+/**
+ * Converte uma duração ISO 8601 da PSN em minutos arredondados.
+ * Suporta:
+ * - `PT228H56M33S` (horas, minutos, segundos)
+ * - `PT5H` (apenas horas)
+ * - `PT30M` (apenas minutos)
+ * - `PT45S` (apenas segundos)
+ * - `P1DT5H` (dias + horas)
+ * - `PT1H30M` (horas + minutos)
+ * Retorna 0 para valores ausentes, nulos ou inválidos.
  */
 export function parsePsnDurationToMinutes(duration: string | undefined): number {
   if (!duration) return 0;
-  const match = duration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+  // ISO 8601 duração: P[n]D T[n]H[n]M[n]S
+  const match = duration.match(
+    /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i,
+  );
   if (!match) return 0;
-  const hours = Number(match[1] || 0);
-  const minutes = Number(match[2] || 0);
-  const seconds = Number(match[3] || 0);
-  return Math.round(hours * 60 + minutes + seconds / 60);
+  const days = Number(match[1] || 0);
+  const hours = Number(match[2] || 0);
+  const minutes = Number(match[3] || 0);
+  const seconds = Number(match[4] || 0);
+  return Math.round(days * 24 * 60 + hours * 60 + minutes + seconds / 60);
 }
 
 function trophyCountsTotal(
@@ -331,16 +353,51 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
 
     // 2. Jogos jogados com duração de sessão (paginados)
     const playedList = await fetchAllUserPlayedGames(authorization, accountId);
-    const playedByTitleId = new Map(
-      playedList.map((g) => [g.titleId, g]),
-    );
 
-    // 3. Mescla títulos e duração de jogo, tolerando falhas pontuais por título
+    // 3. Log de diagnóstico: quantos títulos e quantos jogos jogados vieram de cada endpoint
+    const playedWithDuration = playedList.filter(
+      (g) => g.playDuration && parsePsnDurationToMinutes(g.playDuration) > 0,
+    );
+    console.info(
+      `[PSN Sync] Diagnóstico: ${titles.length} título(s) de getUserTitles, ${playedList.length} jogo(s) de getUserPlayedGames, ${playedWithDuration.length} com playDuration > 0.`,
+    );
+    if (playedList.length > 0) {
+      const sample = playedList[0];
+      console.info(
+        `[PSN Sync] Exemplo de item getUserPlayedGames: titleId="${sample.titleId}", name="${sample.name}", playDuration="${sample.playDuration}", lastPlayedDateTime="${sample.lastPlayedDateTime}", imageUrl="${sample.imageUrl ?? "n/a"}".`,
+      );
+    }
+
+    // 4. Índice de jogos jogados por múltiplas chaves de fallback:
+    //    - titleId (ex: CUSA01433_00)
+    //    - nome normalizado (para匹配 quando os IDs diferem)
+    const playedById = new Map<string, (typeof playedList)[number]>();
+    const playedByName = new Map<string, (typeof playedList)[number]>();
+    for (const played of playedList) {
+      if (played.titleId) playedById.set(played.titleId, played);
+      const normName = normalizeGameName(played.name);
+      if (normName && !playedByName.has(normName)) {
+        playedByName.set(normName, played);
+      }
+    }
+
+    // 5. Mescla títulos e duração de jogo, tolerando falhas pontuais por título
     // sem abortar toda a sincronização.
     const games: PsnGame[] = [];
+    const matchedPlayedIds = new Set<string>();
     for (const title of titles) {
       try {
-        const played = playedByTitleId.get(title.npCommunicationId);
+        // Tenta múltiplas chaves de fallback para encontrar o tempo jogado:
+        // npCommunicationId direto, titleId (com sufixo _00), nome normalizado.
+        let played =
+          playedById.get(title.npCommunicationId) ??
+          playedByName.get(normalizeGameName(title.trophyTitleName));
+
+        // Fallback adicional: tentar combinar npCommunicationId + sufixo _00
+        if (!played && title.npCommunicationId) {
+          played = playedById.get(`${title.npCommunicationId}_00`);
+        }
+
         const earned = trophyCountsTotal(title.earnedTrophies);
         const total = trophyCountsTotal(title.definedTrophies);
         const playtimeMinutes = played
@@ -351,6 +408,8 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
           : title.lastUpdatedDateTime
             ? new Date(title.lastUpdatedDateTime)
             : null;
+
+        if (played) matchedPlayedIds.add(played.titleId);
 
         games.push({
           id: `psn:${title.npCommunicationId}`,
@@ -372,6 +431,32 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
       }
     }
 
+    // 6. Adiciona jogos jogados que não constam em getUserTitles
+    // (jogos sem troféus sincronizados, mas com tempo de sessão).
+    for (const played of playedList) {
+      if (matchedPlayedIds.has(played.titleId)) continue;
+      const normName = normalizeGameName(played.name);
+      const alreadyByName = games.some(
+        (g) => normalizeGameName(g.title) === normName,
+      );
+      if (alreadyByName) continue;
+
+      const playtimeMinutes = parsePsnDurationToMinutes(played.playDuration);
+      games.push({
+        id: `psn:${played.titleId}`,
+        title: played.name || "Título desconhecido",
+        playtimeMinutes,
+        trophiesEarned: 0,
+        trophiesTotal: 0,
+        lastPlayedAt: played.lastPlayedDateTime
+          ? new Date(played.lastPlayedDateTime)
+          : null,
+        coverUrl: played.imageUrl ?? null,
+        genre: null,
+        externalId: played.titleId,
+      });
+    }
+
     games.sort(
       (a, b) =>
         (b.lastPlayedAt?.getTime() ?? 0) - (a.lastPlayedAt?.getTime() ?? 0) ||
@@ -379,9 +464,10 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
     );
 
     const totalPlaytimeMinutes = games.reduce((sum, g) => sum + g.playtimeMinutes, 0);
+    const gamesWithPlaytime = games.filter((g) => g.playtimeMinutes > 0).length;
 
     console.info(
-      `[PSN Sync] 4. Sincronização concluída: ${games.length} jogo(s) mesclado(s) (${totalPlaytimeMinutes} minutos totais).`,
+      `[PSN Sync] 4. Sincronização concluída: ${games.length} jogo(s) mesclado(s), ${gamesWithPlaytime} com tempo jogado > 0 (${totalPlaytimeMinutes} minutos totais).`,
     );
 
     return {
