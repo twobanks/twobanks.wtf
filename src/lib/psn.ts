@@ -1,15 +1,24 @@
 // ============================================================================
 // Cliente da PlayStation Network (módulo de Games)
-// Observação: a PSN não expõe uma API pública oficial documentada.
-// A autenticação é feita com o token NPSSO obtido manualmente na sessão
-// do navegador em my.playstation.com. Este token expira e exige renovação
-// periódica.
+// Usa a biblioteca `psn-api` (https://github.com/achievements-app/psn-api).
+//
+// Fluxo de autenticação:
+//   1. NPSSO  --exchangeNpssoForCode()-->  access code
+//   2. code   --exchangeCodeForAccessToken()-->  access token
+//
+// O token NPSSO é obtido manualmente na sessão do navegador em
+// my.playstation.com e expira, exigindo renovação periódica.
 // ============================================================================
 
 import { env } from "@/env";
-import { fetchWithRetry } from "@/lib/http";
-
-const PSN_BASE = "https://m.np.playstation.com";
+import {
+  exchangeCodeForAccessToken,
+  exchangeNpssoForCode,
+  getUserPlayedGames,
+  getUserTitles,
+  type AuthorizationPayload,
+  type TrophyTitle,
+} from "psn-api";
 
 export interface PsnTrophySummary {
   earnedTrophies: number;
@@ -49,92 +58,149 @@ export interface PsnGame {
   externalId: string;
 }
 
+// Limite máximo de entidades por página suportado pelo endpoint de títulos.
+const PSN_TITLES_PAGE_LIMIT = 800;
+// Limite conservador para o endpoint de jogos jogados (limite não documentado).
+const PSN_PLAYED_PAGE_LIMIT = 200;
+
+// Margem de segurança antes do vencimento do access token (ms).
+const TOKEN_SAFETY_MARGIN_MS = 60_000;
+
+let accessTokenCache: { accessToken: string; expiresAt: number } | null = null;
+
 export function hasPsnCredentials(): boolean {
   return Boolean(env.PSN_NPSSO_TOKEN && env.PSN_ACCOUNT_ID);
 }
 
-function buildAuthHeaders(npssoToken: string | undefined): HeadersInit {
-  return {
-    "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-    Accept: "application/json",
-    // O cookie npsso deve ser enviado via header Cookie quando disponível
-    Cookie: `npsso=${npssoToken}`,
+/**
+ * Resolve o accountId: o valor de `PSN_ACCOUNT_ID` quando definido,
+ * senão `"me"` (própria conta autenticada pelo token NPSSO).
+ */
+export function resolvePsnAccountId(): string {
+  return env.PSN_ACCOUNT_ID ?? "me";
+}
+
+/**
+ * Troca o NPSSO por um access code e, em seguida, por um access token.
+ *
+ * Fluxo exigido pela `psn-api`:
+ *   NPSSO --exchangeNpssoForCode()--> access code --exchangeCodeForAccessToken()--> access token
+ *
+ * O token é mantido em cache de curto prazo para evitar trocas repetidas
+ * durante uma única sincronização.
+ */
+export async function getPsnAccessToken(): Promise<string> {
+  const npsso = env.PSN_NPSSO_TOKEN;
+  if (!npsso) {
+    throw new Error("PSN_NPSSO_TOKEN não está configurado no ambiente.");
+  }
+
+  const now = Date.now();
+  if (accessTokenCache && now < accessTokenCache.expiresAt) {
+    return accessTokenCache.accessToken;
+  }
+
+  const accessCode = await exchangeNpssoForCode(npsso);
+  const tokens = await exchangeCodeForAccessToken(accessCode);
+
+  const expiresIn = Number(tokens.expiresIn) || 3600;
+  const expiresAt = now + expiresIn * 1000 - TOKEN_SAFETY_MARGIN_MS;
+  accessTokenCache = {
+    accessToken: tokens.accessToken,
+    expiresAt: Math.max(expiresAt, now + TOKEN_SAFETY_MARGIN_MS),
   };
+  return accessTokenCache.accessToken;
 }
 
-export async function fetchPsnProfile(
-  npssoToken: string | undefined,
-): Promise<{ onlineId?: string; accountId?: string } | null> {
-  if (!npssoToken) return null;
-  try {
-    // Endpoint de perfil da PSN (não oficial, pode mudar sem aviso)
-    const url = `${PSN_BASE}/user/profile/v1/me`;
-    const response = await fetchWithRetry(url, {
-      headers: buildAuthHeaders(npssoToken),
-      cache: "no-store",
-    }, [429, 500, 502, 503, 504]);
-
-    if (!response.ok) return null;
-    const data = await response.json();
-    return {
-      onlineId: data?.onlineId,
-      accountId: data?.accountId,
-    };
-  } catch (_error) {
-    console.warn("Erro ao buscar perfil PSN:", _error);
-    return null;
-  }
+/**
+ * Converte uma duração ISO 8601 da PSN (`PT228H56M33S`, `PT56M33S`,
+ * `PT1H`, `PT30S`, etc.) em minutos arredondados.
+ * Retorna 0 para valores ausentes ou inválidos.
+ */
+export function parsePsnDurationToMinutes(duration: string | undefined): number {
+  if (!duration) return 0;
+  const match = duration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+  if (!match) return 0;
+  const hours = Number(match[1] || 0);
+  const minutes = Number(match[2] || 0);
+  const seconds = Number(match[3] || 0);
+  return Math.round(hours * 60 + minutes + seconds / 60);
 }
 
-export async function fetchPsnTitles(
-  npssoToken: string | undefined,
-  accountId: string | undefined,
-): Promise<PsnTitle[]> {
-  if (!npssoToken || !accountId) return [];
-  try {
-    // Endpoint de títulos/troféus da PSN (não oficial)
-    const url = `${PSN_BASE}/user-game-list/v1/users/me/titles?npLanguage=en`;
-    const response = await fetchWithRetry(url, {
-      headers: buildAuthHeaders(npssoToken),
-      cache: "no-store",
-    }, [429, 500, 502, 503, 504]);
+function trophyCountsTotal(
+  counts: { bronze?: number; silver?: number; gold?: number; platinum?: number } | undefined,
+): number {
+  if (!counts) return 0;
+  return (
+    Number(counts.bronze || 0) +
+    Number(counts.silver || 0) +
+    Number(counts.gold || 0) +
+    Number(counts.platinum || 0)
+  );
+}
 
-    if (!response.ok) return [];
-    const data = await response.json();
-    const titles: Record<string, unknown>[] =
-      data?.titles ?? data?.gameTitles ?? [];
-
-    return titles.map((t: Record<string, unknown>) => {
-      const npTitleId = (t?.npTitleId || t?.titleId || "") as string;
-      const name = (t?.name || t?.titleName || "Título desconhecido") as string;
-      const npTitleSlug = t?.npTitleSlug as string | undefined;
-      const platform = (t?.platform || "psn") as string;
-      const trophySummary = t?.trophySummary as
-        | { earnedTrophies: number; totalTrophies: number; level: number; progress: number }
-        | undefined;
-
-      return {
-        npTitleId,
-        name,
-        npTitleSlug,
-        platform,
-        trophySummary: trophySummary
-          ? {
-              earnedTrophies: Number(trophySummary.earnedTrophies || 0),
-              totalTrophies: Number(trophySummary.totalTrophies || 0),
-              level: Number(trophySummary.level || 0),
-              progress: Number(trophySummary.progress || 0),
-            }
-          : undefined,
-        lastPlayedDateTime: t?.lastPlayedDateTime as string | undefined,
-        imageUrl: t?.imageUrl as string | undefined,
-      };
+/**
+ * Busca todos os títulos com troféus da conta, respeitando a paginação
+ * da PSN (`limit`/`offset`/`nextOffset`).
+ */
+async function fetchAllUserTitles(
+  authorization: AuthorizationPayload,
+  accountId: string,
+): Promise<TrophyTitle[]> {
+  const titles: TrophyTitle[] = [];
+  let offset: number | undefined = 0;
+  do {
+    const response = await getUserTitles(authorization, accountId, {
+      limit: PSN_TITLES_PAGE_LIMIT,
+      offset: offset ?? 0,
     });
-  } catch (_error) {
-    console.warn("Erro ao buscar títulos PSN:", _error);
-    return [];
-  }
+    titles.push(...response.trophyTitles);
+    offset = response.nextOffset;
+  } while (offset !== undefined);
+  return titles;
+}
+
+/**
+ * Busca todos os jogos jogados da conta com duração de sessão,
+ * respeitando a paginação da PSN.
+ */
+async function fetchAllUserPlayedGames(
+  authorization: AuthorizationPayload,
+  accountId: string,
+): Promise<
+  Array<{
+    titleId: string;
+    name: string;
+    imageUrl?: string;
+    playDuration?: string;
+    lastPlayedDateTime?: string;
+  }>
+> {
+  const games: Array<{
+    titleId: string;
+    name: string;
+    imageUrl?: string;
+    playDuration?: string;
+    lastPlayedDateTime?: string;
+  }> = [];
+  let offset: number | undefined = 0;
+  do {
+    const response = await getUserPlayedGames(authorization, accountId, {
+      limit: PSN_PLAYED_PAGE_LIMIT,
+      offset: offset ?? 0,
+    });
+    games.push(
+      ...response.titles.map((t) => ({
+        titleId: t.titleId,
+        name: t.name,
+        imageUrl: t.imageUrl ?? undefined,
+        playDuration: t.playDuration ?? undefined,
+        lastPlayedDateTime: t.lastPlayedDateTime ?? undefined,
+      })),
+    );
+    offset = response.nextOffset;
+  } while (offset !== undefined);
+  return games;
 }
 
 export async function fetchPsnGames(): Promise<PsnApiResult> {
@@ -149,27 +215,65 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
     };
   }
 
+  const syncedAt = new Date();
+
   try {
-    const titles = await fetchPsnTitles(env.PSN_NPSSO_TOKEN, env.PSN_ACCOUNT_ID);
+    const authorization: AuthorizationPayload = {
+      accessToken: await getPsnAccessToken(),
+    };
+    const accountId = resolvePsnAccountId();
 
-    const games: PsnGame[] = titles.map((t) => {
-      const earned = t.trophySummary?.earnedTrophies ?? 0;
-      const total = t.trophySummary?.totalTrophies ?? 0;
-      // Estimativa de tempo baseado em troféus (heurística, PSN não expõe playtime direto)
-      const estimatedMinutes = total > 0 ? Math.round((earned / total) * 60) : 0;
+    // 1. Títulos com troféus (paginados)
+    const titles = await fetchAllUserTitles(authorization, accountId);
 
-      return {
-        id: `psn:${t.npTitleId}`,
-        title: t.name,
-        playtimeMinutes: estimatedMinutes,
-        trophiesEarned: earned,
-        trophiesTotal: total,
-        lastPlayedAt: t.lastPlayedDateTime ? new Date(t.lastPlayedDateTime) : null,
-        coverUrl: t.imageUrl || null,
-        genre: null,
-        externalId: t.npTitleId,
-      };
-    });
+    // 2. Jogos jogados com duração de sessão (paginados)
+    const playedList = await fetchAllUserPlayedGames(authorization, accountId);
+    const playedByTitleId = new Map(
+      playedList.map((g) => [g.titleId, g]),
+    );
+
+    // 3. Mescla títulos e duração de jogo, tolerando falhas pontuais por título
+    // sem abortar toda a sincronização.
+    const games: PsnGame[] = [];
+    for (const title of titles) {
+      try {
+        const played = playedByTitleId.get(title.npCommunicationId);
+        const earned = trophyCountsTotal(title.earnedTrophies);
+        const total = trophyCountsTotal(title.definedTrophies);
+        const playtimeMinutes = played
+          ? parsePsnDurationToMinutes(played.playDuration)
+          : 0;
+        const lastPlayedAt = played?.lastPlayedDateTime
+          ? new Date(played.lastPlayedDateTime)
+          : title.lastUpdatedDateTime
+            ? new Date(title.lastUpdatedDateTime)
+            : null;
+
+        games.push({
+          id: `psn:${title.npCommunicationId}`,
+          title: title.trophyTitleName || "Título desconhecido",
+          playtimeMinutes,
+          trophiesEarned: earned,
+          trophiesTotal: total,
+          lastPlayedAt,
+          coverUrl: (title.trophyTitleIconUrl || played?.imageUrl) ?? null,
+          genre: null,
+          externalId: title.npCommunicationId,
+        });
+      } catch (_error) {
+        console.warn(
+          "Erro ao processar título da PSN:",
+          title.npCommunicationId,
+          _error,
+        );
+      }
+    }
+
+    games.sort(
+      (a, b) =>
+        (b.lastPlayedAt?.getTime() ?? 0) - (a.lastPlayedAt?.getTime() ?? 0) ||
+        (a.title || "").localeCompare(b.title || ""),
+    );
 
     const totalPlaytimeMinutes = games.reduce((sum, g) => sum + g.playtimeMinutes, 0);
 
@@ -178,7 +282,7 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
       games,
       totalGames: games.length,
       totalPlaytimeMinutes,
-      syncedAt: new Date(),
+      syncedAt,
     };
   } catch (_error) {
     console.warn("Erro ao sincronizar jogos da PSN:", _error);
@@ -187,8 +291,9 @@ export async function fetchPsnGames(): Promise<PsnApiResult> {
       games: [],
       totalGames: 0,
       totalPlaytimeMinutes: 0,
-      syncedAt: new Date(),
-      error: _error instanceof Error ? _error.message : "Erro desconhecido ao sincronizar PSN",
+      syncedAt,
+      error:
+        _error instanceof Error ? _error.message : "Erro desconhecido ao sincronizar PSN",
     };
   }
 }

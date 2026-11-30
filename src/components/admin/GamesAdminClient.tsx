@@ -4,8 +4,10 @@ import {
   fetchGames,
   fetchGamesKpis,
   syncGamesFromSteam,
+  syncGamesFromPsn,
 } from "@/actions/games";
 import { GameItem } from "@/actions/games";
+import { GameFilterPlatform } from "@/lib/games";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -18,6 +20,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertCircle,
   ArrowRight,
   Gamepad,
   Hourglass,
@@ -25,12 +35,7 @@ import {
   Search,
   ThumbsUp,
 } from "lucide-react";
-import React, {
-  useCallback,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import React, { useCallback, useMemo, useState } from "react";
 
 // Calculado uma única vez no nível do módulo para evitar Date.now() impuro durante o render
 const TWO_WEEKS_AGO_MS = Date.now() - 14 * 24 * 60 * 60 * 1000;
@@ -40,6 +45,12 @@ const ADMIN_TABS: { key: string; label: string; icon: React.ComponentType<{ clas
   { key: "recent", label: "Jogados Recentemente", icon: Hourglass },
   { key: "mostPlayed", label: "Mais Jogados", icon: ThumbsUp },
   { key: "neverPlayed", label: "Nunca Jogados", icon: ArrowRight },
+];
+
+const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
+  { value: "all", label: "Todas" },
+  { value: "steam", label: "Steam" },
+  { value: "psn", label: "PSN" },
 ];
 
 interface GamesAdminClientProps {
@@ -71,7 +82,13 @@ export default function GamesAdminClient({
 }: GamesAdminClientProps) {
   const [tab, setTab] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [isSyncing, startSyncTransition] = useTransition();
+  const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
+  const [isSyncingSteam, setIsSyncingSteam] = useState(false);
+  const [isSyncingPsn, setIsSyncingPsn] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<{
+    message: string;
+    ok: boolean;
+  } | null>(null);
   const [games, setGames] = useState<GameItem[]>(initialGames);
   const [kpis, setKpis] = useState<{
     totalGames: number;
@@ -82,17 +99,54 @@ export default function GamesAdminClient({
   }>(initialKpis);
 
   const reload = useCallback(async () => {
-    const result = await fetchGames({ userId, platform: "all" });
-    const k = await fetchGamesKpis({ userId, platform: "all" });
+    const result = await fetchGames({ userId, platform: platformFilter });
+    const k = await fetchGamesKpis({ userId, platform: platformFilter });
     setGames(result.items);
     setKpis(k);
-  }, [userId]);
+  }, [userId, platformFilter]);
 
-  const handleSync = async () => {
-    startSyncTransition(async () => {
-      await syncGamesFromSteam();
+  const handleSyncSteam = async () => {
+    setIsSyncingSteam(true);
+    setSyncFeedback(null);
+    try {
+      const result = await syncGamesFromSteam();
+      setSyncFeedback({ message: result.message, ok: result.ok });
+      if (result.ok) await reload();
+    } finally {
+      setIsSyncingSteam(false);
+    }
+  };
+
+  const handleSyncPsn = async () => {
+    setIsSyncingPsn(true);
+    setSyncFeedback(null);
+    try {
+      const result = await syncGamesFromPsn();
+      setSyncFeedback({ message: result.message, ok: result.ok });
+      if (result.ok) await reload();
+    } finally {
+      setIsSyncingPsn(false);
+    }
+  };
+
+  const handleSyncAll = async () => {
+    setIsSyncingSteam(true);
+    setIsSyncingPsn(true);
+    setSyncFeedback(null);
+    try {
+      const [steamResult, psnResult] = await Promise.all([
+        syncGamesFromSteam(),
+        syncGamesFromPsn(),
+      ]);
+      setSyncFeedback({
+        message: `${steamResult.message} ${psnResult.message}`,
+        ok: steamResult.ok && psnResult.ok,
+      });
       await reload();
-    });
+    } finally {
+      setIsSyncingSteam(false);
+      setIsSyncingPsn(false);
+    }
   };
 
   const filtered = useMemo(() => {
@@ -100,6 +154,9 @@ export default function GamesAdminClient({
       const matchSearch =
         !search ||
         g.title.toLowerCase().includes(search.toLowerCase());
+      const matchPlatform =
+        platformFilter === "all" || g.platform === platformFilter;
+      if (!matchPlatform) return false;
       if (tab === "all") return matchSearch;
       if (tab === "recent") return matchSearch && Boolean(g.lastPlayedAt);
       if (tab === "mostPlayed") return matchSearch && g.playtimeMinutes > 0;
@@ -112,7 +169,7 @@ export default function GamesAdminClient({
         (a.title || "").localeCompare(b.title || "")
     );
     return result;
-  }, [games, tab, search]);
+  }, [games, tab, search, platformFilter]);
 
   const countsByTab = useMemo(() => {
     const c: Record<string, number> = { all: games.length };
@@ -142,20 +199,52 @@ export default function GamesAdminClient({
             Games
           </h1>
           <p className="text-sm text-muted-foreground">
-            Biblioteca de jogos sincronizada da Steam. Gerencie e sincronize
-            seus títulos.
+            Biblioteca de jogos sincronizada da Steam e PlayStation Network.
+            Gerencie e sincronize seus títulos.
           </p>
         </div>
         <div className="flex gap-2">
           <Button
-            onClick={handleSync}
-            disabled={isSyncing}
+            onClick={handleSyncSteam}
+            disabled={isSyncingSteam}
             className="whitespace-nowrap"
           >
             <RefreshCw className="size-4 mr-2" />
-            {isSyncing ? "Sincronizando…" : "Sincronizar Steam"}
+            {isSyncingSteam ? "Sincronizando…" : "Sincronizar Steam"}
+          </Button>
+          <Button
+            onClick={handleSyncPsn}
+            disabled={isSyncingPsn}
+            className="whitespace-nowrap"
+          >
+            <RefreshCw className="size-4 mr-2" />
+            {isSyncingPsn ? "Sincronizando…" : "Sincronizar PSN"}
+          </Button>
+          <Button
+            onClick={handleSyncAll}
+            disabled={isSyncingSteam || isSyncingPsn}
+            className="whitespace-nowrap"
+          >
+            <RefreshCw className="size-4 mr-2" />
+            Sincronizar Tudo
           </Button>
         </div>
+        {syncFeedback && (
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-2 rounded-md border text-sm ${
+              syncFeedback.ok
+                ? "border-green/50 bg-green/10 text-green"
+                : "border-destructive/50 bg-destructive/10 text-destructive"
+            }`}
+          >
+            <AlertCircle
+              className={`size-4 ${
+                syncFeedback.ok ? "text-green" : "text-destructive"
+              }`}
+            />
+            {syncFeedback.message}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -234,6 +323,30 @@ export default function GamesAdminClient({
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-border bg-surface-1 text-foreground focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/50 placeholder:text-muted-foreground/50"
           />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Plataforma:</span>
+          <Select
+            value={platformFilter}
+            onValueChange={(value) => {
+              if (value !== null) {
+                setPlatformFilter(value as GameFilterPlatform);
+                reload();
+              }
+            }}
+          >
+            <SelectTrigger className="w-[110px]">
+              <SelectValue placeholder="Todas" />
+            </SelectTrigger>
+            <SelectContent>
+              {PLATFORM_FILTERS.map((f) => (
+                <SelectItem key={f.value} value={f.value}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

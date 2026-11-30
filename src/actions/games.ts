@@ -10,6 +10,7 @@ import {
   getSteamPlayerSummary,
   hasSteamCredentials,
 } from "@/lib/steam";
+import { fetchPsnGames, hasPsnCredentials } from "@/lib/psn";
 
 export type GamePlatform = "steam" | "psn" | "all";
 
@@ -276,6 +277,162 @@ export async function syncGamesFromSteam(): Promise<{
   }
 }
 
+export async function syncGamesFromPsn(): Promise<{
+  ok: boolean;
+  message: string;
+  synced?: number;
+}> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { ok: false, message: "Não autorizado." };
+  }
+
+  const userId = session.user.id;
+
+  if (!hasPsnCredentials()) {
+    return {
+      ok: false,
+      message:
+        "Credenciais da PSN não configuradas. Defina PSN_NPSSO_TOKEN e PSN_ACCOUNT_ID no ambiente.",
+    };
+  }
+
+  try {
+    const result = await fetchPsnGames();
+
+    if (result.error && result.games.length === 0) {
+      return {
+        ok: false,
+        message: result.error || "Falha ao buscar jogos da PSN.",
+      };
+    }
+
+    await db
+      .insert(gameSyncState)
+      .values({
+        platform: "psn",
+        status: result.error ? "error" : "ok",
+        message: result.error ?? null,
+        syncedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: gameSyncState.platform,
+        set: {
+          status: result.error ? "error" : "ok",
+          message: result.error ?? null,
+          syncedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      });
+
+    for (const game of result.games) {
+      await db
+        .insert(games)
+        .values({
+          id: game.id,
+          platform: "psn",
+          externalId: game.externalId,
+          title: game.title,
+          playtimeMinutes: game.playtimeMinutes,
+          playtime2WeeksMinutes: 0,
+          trophiesEarned: game.trophiesEarned,
+          trophiesTotal: game.trophiesTotal,
+          lastPlayedAt: game.lastPlayedAt ?? null,
+          iconUrl: game.coverUrl ?? null,
+          coverUrl: game.coverUrl ?? null,
+          genre: game.genre ?? null,
+          userId,
+          rawPayload: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: games.id,
+          set: {
+            platform: "psn",
+            externalId: game.externalId,
+            title: game.title,
+            playtimeMinutes: game.playtimeMinutes,
+            playtime2WeeksMinutes: 0,
+            trophiesEarned: game.trophiesEarned,
+            trophiesTotal: game.trophiesTotal,
+            lastPlayedAt: game.lastPlayedAt ?? null,
+            iconUrl: game.coverUrl ?? null,
+            coverUrl: game.coverUrl ?? null,
+            genre: game.genre ?? null,
+            updatedAt: new Date(),
+          },
+        });
+    }
+
+    revalidatePath("/games");
+    revalidatePath("/admin/games");
+
+    return {
+      ok: true,
+      message: `${result.games.length} jogo(s) sincronizado(s) da PSN.`,
+      synced: result.games.length,
+    };
+  } catch (_error) {
+    console.error("Erro ao sincronizar jogos da PSN:", _error);
+    return {
+      ok: false,
+      message:
+        _error instanceof Error ? _error.message : "Erro ao sincronizar jogos da PSN.",
+    };
+  }
+}
+
+type SyncPlatformResult = {
+  ok: boolean;
+  message: string;
+  synced?: number;
+};
+
+/**
+ * Sincroniza uma plataforma específica (`steam`, `psn`) ou todas (`all`).
+ * Atualiza o `game_sync_state` de cada plataforma envolvida.
+ */
+export async function syncGames(
+  platform: GamePlatform = "all",
+): Promise<{
+  ok: boolean;
+  message: string;
+  steam?: SyncPlatformResult;
+  psn?: SyncPlatformResult;
+}> {
+  const steam =
+    platform === "all" || platform === "steam"
+      ? await syncGamesFromSteam()
+      : undefined;
+  const psn =
+    platform === "all" || platform === "psn"
+      ? await syncGamesFromPsn()
+      : undefined;
+
+  const anyError = Boolean(steam?.ok === false || psn?.ok === false);
+  const totalSynced = (steam?.synced ?? 0) + (psn?.synced ?? 0);
+
+  let message: string;
+  if (platform === "all") {
+    message = anyError
+      ? `Sincronização concluída com avisos (${totalSynced} jogo(s) ao total).`
+      : `Sincronização concluída: ${totalSynced} jogo(s) importado(s).`;
+  } else if (platform === "steam") {
+    message = steam!.message;
+  } else {
+    message = psn!.message;
+  }
+
+  return {
+    ok: !anyError,
+    message,
+    ...(steam ? { steam } : {}),
+    ...(psn ? { psn } : {}),
+  };
+}
+
 export async function fetchGamesKpis({
   userId,
   platform = "all",
@@ -375,6 +532,42 @@ export async function getSteamSyncState() {
     console.warn("Erro ao buscar estado de sync Steam:", _error);
     return {
       platform: "steam" as const,
+      status: "missing_credentials",
+      message: null,
+      syncedAt: null,
+    };
+  }
+}
+
+export async function getPsnSyncState() {
+  try {
+    const [state] = await db
+      .select()
+      .from(gameSyncState)
+      .where(eq(gameSyncState.platform, "psn"))
+      .limit(1);
+
+    if (!state) {
+      return {
+        platform: "psn" as const,
+        status: hasPsnCredentials() ? "ok" : "missing_credentials",
+        message: hasPsnCredentials()
+          ? "Ainda não sincronizado."
+          : "Credenciais da PSN não configuradas.",
+        syncedAt: null,
+      };
+    }
+
+    return {
+      platform: "psn" as const,
+      status: state.status as "ok" | "error" | "missing_credentials",
+      message: state.message ?? null,
+      syncedAt: state.syncedAt ?? null,
+    };
+  } catch (_error) {
+    console.warn("Erro ao buscar estado de sync PSN:", _error);
+    return {
+      platform: "psn" as const,
       status: "missing_credentials",
       message: null,
       syncedAt: null,

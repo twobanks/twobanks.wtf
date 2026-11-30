@@ -1,8 +1,10 @@
 "use client";
 
 import { GameItem } from "@/actions/games";
+import { GameFilterPlatform } from "@/lib/games";
 import { EmptyState, StatCard } from "@/components/patterns";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Gamepad,
   Hourglass,
@@ -25,6 +27,12 @@ const PUBLIC_TABS: {
   { key: "neverPlayed", label: "Nunca Jogados", icon: RefreshCw },
 ];
 
+const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
+  { value: "all", label: "Todas" },
+  { value: "steam", label: "Steam" },
+  { value: "psn", label: "PSN" },
+];
+
 interface GamesViewProps {
   initialData: {
     items: GameItem[];
@@ -45,6 +53,13 @@ function formatPlaytime(minutes: number): string {
   return `${m} min`;
 }
 
+function storeUrl(game: GameItem): string {
+  if (game.platform === "psn") {
+    return `https://store.playstation.com/en-us/search/${encodeURIComponent(game.title)}`;
+  }
+  return `https://store.steampowered.com/app/${game.externalId}/`;
+}
+
 function formatPlaytimeDecimal(minutes: number): string {
   if (minutes <= 0) return "0 min";
   const h = minutes / 60;
@@ -60,6 +75,7 @@ function formatPlaytimeDecimal(minutes: number): string {
 export default function GamesView({ initialData }: GamesViewProps) {
   const [tab, setTab] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
   const [games] = useState<GameItem[]>(initialData.items);
 
   const filtered = useMemo(() => {
@@ -67,6 +83,9 @@ export default function GamesView({ initialData }: GamesViewProps) {
       const matchSearch =
         !search ||
         g.title.toLowerCase().includes(search.toLowerCase());
+      const matchPlatform =
+        platformFilter === "all" || g.platform === platformFilter;
+      if (!matchPlatform) return false;
       if (tab === "all") return matchSearch;
       if (tab === "recent") return matchSearch && Boolean(g.lastPlayedAt);
       if (tab === "mostPlayed") return matchSearch && g.playtimeMinutes > 0;
@@ -79,7 +98,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
         (a.title || "").localeCompare(b.title || "")
     );
     return result;
-  }, [games, tab, search]);
+  }, [games, tab, search, platformFilter]);
 
   const kpis = useMemo(() => {
     const totalGames = games.length;
@@ -137,7 +156,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
           icon={Gamepad}
           title="Biblioteca de jogos vazia"
           description={
-            "Sincronize a Steam para importar sua biblioteca. Acesse o painel administrativo em /admin/games e clique em Sincronizar Steam."
+            "Sincronize a Steam e/ou a PlayStation Network para importar sua biblioteca. Acesse o painel administrativo em /admin/games e clique em Sincronizar Steam ou Sincronizar PSN."
           }
         />
       ) : (
@@ -166,6 +185,29 @@ export default function GamesView({ initialData }: GamesViewProps) {
               </Tabs>
             </div>
 
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Plataforma:</span>
+              <Select
+                value={platformFilter}
+                onValueChange={(value) => {
+                  if (value !== null) {
+                    setPlatformFilter(value as GameFilterPlatform);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-[110px]">
+                  <SelectValue placeholder="Todas" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PLATFORM_FILTERS.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="relative min-w-[200px]">
               <input
                 type="text"
@@ -186,7 +228,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
               filtered.map((g) => (
                 <a
                   key={g.id}
-                  href={`https://store.steampowered.com/app/${g.externalId}/`}
+                  href={storeUrl(g)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border/50 last:border-0"
