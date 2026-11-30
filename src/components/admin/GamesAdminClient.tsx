@@ -266,7 +266,6 @@ export default function GamesAdminClient({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-20">Capa</TableHead>
                 <TableHead>Nome do Jogo</TableHead>
                 <TableHead className="w-24">Plataforma</TableHead>
                 <TableHead className="w-32 text-right">Tempo Jogado</TableHead>
@@ -280,19 +279,6 @@ export default function GamesAdminClient({
                 const storeUrl = getStoreUrl(g);
                 return (
                   <TableRow key={g.id}>
-                    <TableCell className="w-20">
-                      {g.iconUrl || g.coverUrl ? (
-                        <img
-                          src={g.iconUrl || g.coverUrl!}
-                          alt={g.title}
-                          className="h-10 w-14 object-cover rounded-lg border border-border"
-                        />
-                      ) : (
-                        <div className="h-10 w-14 rounded-lg border border-border bg-surface-1 flex items-center justify-center text-[10px] text-muted-foreground">
-                          ?
-                        </div>
-                      )}
-                    </TableCell>
                     <TableCell className="font-medium text-foreground truncate max-w-xs">
                       {g.title}
                     </TableCell>

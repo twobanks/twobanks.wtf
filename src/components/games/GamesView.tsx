@@ -1,31 +1,11 @@
 "use client";
 
 import { GameItem } from "@/actions/games";
-import { GameFilterPlatform } from "@/lib/games";
-import { EmptyState, StatCard } from "@/components/patterns";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GameFilterPlatform, getStoreUrl } from "@/lib/games";
+import { getPlatformIcon } from "@/lib/platform-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Gamepad,
-  Hourglass,
-  RefreshCw,
-  ThumbsUp,
-} from "lucide-react";
+import { AlertCircle, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
-
-// Calculado uma única vez no nível do módulo para evitar Date.now() impuro durante o render
-const TWO_WEEKS_AGO_MS = Date.now() - 14 * 24 * 60 * 60 * 1000;
-
-const PUBLIC_TABS: {
-  key: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { key: "all", label: "Todos", icon: Gamepad },
-  { key: "recent", label: "Jogados Recentemente", icon: Hourglass },
-  { key: "mostPlayed", label: "Mais Jogados", icon: ThumbsUp },
-  { key: "neverPlayed", label: "Nunca Jogados", icon: RefreshCw },
-];
 
 const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
   { value: "all", label: "Todas" },
@@ -53,136 +33,77 @@ function formatPlaytime(minutes: number): string {
   return `${m} min`;
 }
 
-function storeUrl(game: GameItem): string {
-  if (game.platform === "psn") {
-    return `https://store.playstation.com/en-us/search/${encodeURIComponent(game.title)}`;
-  }
-  return `https://store.steampowered.com/app/${game.externalId}/`;
-}
-
-function formatPlaytimeDecimal(minutes: number): string {
-  if (minutes <= 0) return "0 min";
-  const h = minutes / 60;
-  if (h >= 1) {
-    return `${h.toLocaleString("pt-BR", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    })} h`;
-  }
-  return `${Math.round(minutes)} min`;
-}
-
 export default function GamesView({ initialData }: GamesViewProps) {
-  const [tab, setTab] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
   const [games] = useState<GameItem[]>(initialData.items);
 
   const filtered = useMemo(() => {
-    const result = games.filter((g) => {
+    return games.filter((g) => {
       const matchSearch =
         !search ||
         g.title.toLowerCase().includes(search.toLowerCase());
       const matchPlatform =
         platformFilter === "all" || g.platform === platformFilter;
-      if (!matchPlatform) return false;
-      if (tab === "all") return matchSearch;
-      if (tab === "recent") return matchSearch && Boolean(g.lastPlayedAt);
-      if (tab === "mostPlayed") return matchSearch && g.playtimeMinutes > 0;
-      if (tab === "neverPlayed")
-        return matchSearch && g.playtimeMinutes === 0 && !g.lastPlayedAt;
-      return matchSearch;
+      return matchPlatform && matchSearch;
     });
-    result.sort(
-      (a, b) => b.playtimeMinutes - a.playtimeMinutes ||
-        (a.title || "").localeCompare(b.title || "")
-    );
-    return result;
-  }, [games, tab, search, platformFilter]);
+  }, [games, search, platformFilter]);
 
-  const kpis = useMemo(() => {
-    const totalGames = games.length;
-    const totalPlaytimeMinutes = games.reduce(
-      (sum, g) => sum + g.playtimeMinutes,
-      0
-    );
-    const recentGamesCount = games.filter(
-      (g) =>
-        g.lastPlayedAt &&
-        new Date(g.lastPlayedAt).getTime() >= TWO_WEEKS_AGO_MS
-    ).length;
-    const topGame = games.reduce(
-      (prev, cur) =>
-        cur.playtimeMinutes > (prev?.playtimeMinutes ?? 0) ? cur : prev,
-      null as GameItem | null
-    );
-    return {
-      totalGames,
-      totalPlaytimeMinutes,
-      totalPlaytimeHours: totalPlaytimeMinutes / 60,
-      recentGamesCount,
-      topGame,
-    };
-  }, [games]);
+  const totalGames = games.length;
+  const totalPlaytimeMinutes = games.reduce(
+    (sum, g) => sum + g.playtimeMinutes,
+    0
+  );
+  const totalPlaytimeHours = totalPlaytimeMinutes / 60;
 
   return (
     <div className="w-full space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard
-          label="Total de jogos"
-          value={kpis.totalGames}
-          icon={Gamepad}
-        />
-        <StatCard
-          label="Horas totais jogadas"
-          value={formatPlaytimeDecimal(kpis.totalPlaytimeMinutes)}
-          icon={Hourglass}
-        />
-        <StatCard
-          label="Jogados nas últimas 2 semanas"
-          value={kpis.recentGamesCount}
-          icon={Hourglass}
-        />
-        <StatCard
-          label="Top jogo mais jogado"
-          value={kpis.topGame?.title ?? "—"}
-          icon={ThumbsUp}
-          className={kpis.topGame ? "" : "opacity-50"}
-        />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="p-4 rounded-xl border bg-surface-1 border-border">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Total de jogos
+          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+            {totalGames}
+          </p>
+        </div>
+        <div className="p-4 rounded-xl border bg-surface-1 border-border">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Tempo total acumulado
+          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+            {totalPlaytimeHours.toLocaleString("pt-BR", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })} h
+          </p>
+        </div>
       </div>
 
       {games.length === 0 ? (
-        <EmptyState
-          icon={Gamepad}
-          title="Biblioteca de jogos vazia"
-          description={
-            "Sincronize a Steam e/ou a PlayStation Network para importar sua biblioteca. Acesse o painel administrativo em /admin/games e clique em Sincronizar Steam ou Sincronizar PSN."
-          }
-        />
+        <div className="p-8 text-center text-subtle-foreground">
+          <AlertCircle className="size-8 text-muted-foreground mx-auto mb-2" />
+          <p className="text-sm text-muted-foreground">
+            Biblioteca de jogos vazia
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Sincronize a Steam e/ou a PlayStation Network para importar sua
+            biblioteca. Acesse o painel administrativo em /admin/games e clique
+            em Sincronizar Steam ou Sincronizar PSN.
+          </p>
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <Tabs defaultValue="all" onValueChange={setTab}>
-                <TabsList className="inline-flex w-auto max-w-full flex-wrap h-auto gap-2">
-                  {PUBLIC_TABS.map((t) => {
-                    const Icon = t.icon;
-                    const isActive = tab === t.key;
-                    return (
-                      <TabsTrigger
-                        key={t.key}
-                        value={t.key}
-                        className={`px-3 py-2 text-sm font-medium border border-transparent whitespace-nowrap transition-colors cursor-pointer ${isActive
-                          ? "bg-surface-2 text-foreground shadow-sm"
-                          : "text-muted-foreground hover:bg-surface-2"}`}
-                      >
-                        <Icon className="size-4 shrink-0 mr-1" />
-                        {t.label}
-                      </TabsTrigger>
-                    );
-                  })}
-                </TabsList>
-              </Tabs>
+            <div className="relative min-w-[200px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Buscar por nome…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-border bg-surface-1 text-foreground focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/50 placeholder:text-muted-foreground/50"
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -199,75 +120,86 @@ export default function GamesView({ initialData }: GamesViewProps) {
                   <SelectValue placeholder="Todas" />
                 </SelectTrigger>
                 <SelectContent>
-                  {PLATFORM_FILTERS.map((f) => (
-                    <SelectItem key={f.value} value={f.value}>
-                      {f.label}
-                    </SelectItem>
-                  ))}
+                  {PLATFORM_FILTERS.map((f) => {
+                    const PlatformIcon = getPlatformIcon(f.value).icon;
+                    return (
+                      <SelectItem key={f.value} value={f.value}>
+                        <div className="flex items-center gap-2 w-full">
+                          <PlatformIcon className="size-4" />
+                          {f.label}
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="relative min-w-[200px]">
-              <input
-                type="text"
-                placeholder="Buscar por nome…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-border bg-surface-1 text-foreground focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/50 placeholder:text-muted-foreground/50"
-              />
-            </div>
           </div>
 
-          <div className="divide-y divide-border rounded-xl border bg-surface-1 overflow-hidden">
+          <div className="rounded-xl border bg-card border-border overflow-hidden">
             {filtered.length === 0 ? (
               <div className="p-8 text-center text-subtle-foreground">
                 Nenhum jogo encontrado com estes filtros.
               </div>
             ) : (
-              filtered.map((g) => (
-                <a
-                  key={g.id}
-                  href={storeUrl(g)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border/50 last:border-0"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {g.iconUrl || g.coverUrl ? (
-                      <img
-                        src={g.iconUrl || g.coverUrl!}
-                        alt={g.title}
-                        className="h-10 w-14 object-cover rounded-lg border border-border shrink-0"
-                      />
-                    ) : (
-                      <div className="h-10 w-14 rounded-lg border border-border bg-surface-1 flex items-center justify-center text-[10px] text-muted-foreground shrink-0">
-                        ?
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue">
-                        {g.title}
-                      </p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {g.platform === "steam" ? "Steam" : g.platform.toUpperCase()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 text-xs sm:text-sm tabular-nums">
-                    <span className="font-semibold text-foreground w-20 text-right">
-                      {formatPlaytime(g.playtimeMinutes)}
-                    </span>
-                    {g.lastPlayedAt ? (
-                      <span className="text-muted-foreground w-24 text-right">
-                        {new Date(g.lastPlayedAt).toLocaleDateString("pt-BR")}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground w-24 text-right">—</span>
-                    )}
-                  </div>
-                </a>
-              ))
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Nome do Jogo
+                    </th>
+                    <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                      Plataforma
+                    </th>
+                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32">
+                      Tempo Jogado
+                    </th>
+                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                      Troféus
+                    </th>
+                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20">
+                      Link
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {filtered.map((g) => {
+                    const PlatformIcon = getPlatformIcon(g.platform).icon;
+                    const storeUrl = getStoreUrl(g);
+                    return (
+                      <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
+                        <td className="py-3 px-4 font-medium text-foreground truncate max-w-xs">
+                          {g.title}
+                        </td>
+                        <td className="py-3 px-4 flex items-center gap-2 w-24">
+                          <PlatformIcon className="size-4" />
+                          <span className="text-xs font-medium text-foreground">
+                            {getPlatformIcon(g.platform).label}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32">
+                          {formatPlaytime(g.playtimeMinutes)}
+                        </td>
+                        <td className="py-3 px-4 text-right text-xs tabular-nums w-24">
+                          {g.trophiesTotal
+                            ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
+                            : "—"}
+                        </td>
+                        <td className="py-3 px-4 text-right w-20">
+                          <a
+                            href={storeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-muted-foreground hover:text-brand-blue underline underline-offset-4"
+                          >
+                            Abrir loja
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
         </>
