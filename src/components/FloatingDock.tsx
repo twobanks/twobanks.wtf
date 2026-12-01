@@ -2,22 +2,33 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { ComponentType } from "react";
-import { Activity, ArrowUp, Gamepad, Home, Layout, LogIn, User, Wallet } from "lucide-react";
-
-import { ModeToggle } from "./ModeToggle";
+import { useTheme } from "next-themes";
+import {
+  Activity,
+  Camera,
+  Compass,
+  Gamepad2,
+  Home,
+  LogIn,
+  Moon,
+  Shield,
+  Sun,
+  User,
+  Wallet,
+} from "lucide-react";
 
 const DOCK_ITEMS: {
   href: string;
   label: string;
-  icon?: ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
 }[] = [
   { href: "/", label: "Início", icon: Home },
   { href: "/treinos", label: "Treinos", icon: Activity },
-  { href: "/games", label: "Jogos", icon: Gamepad },
-  { href: "/viagens", label: "Viagens" },
-  { href: "/fotos", label: "Fotos" },
+  { href: "/games", label: "Jogos", icon: Gamepad2 },
+  { href: "/viagens", label: "Viagens", icon: Compass },
+  { href: "/fotos", label: "Fotos", icon: Camera },
   { href: "/sobre", label: "Sobre", icon: User },
 ] as const;
 
@@ -34,7 +45,7 @@ const ADMIN_ITEMS: {
   label: string;
   icon: ComponentType<{ className?: string }>;
 }[] = [
-  { href: "/admin", label: "Admin", icon: Layout },
+  { href: "/admin", label: "Admin", icon: Shield },
   { href: "/admin/carteira", label: "Carteira", icon: Wallet },
 ];
 
@@ -44,40 +55,18 @@ interface FloatingDockProps {
 
 export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
   const pathname = usePathname();
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const anchorRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
+  const { setTheme } = useTheme();
+  const [theme, setThemeInternal] = useState("system");
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  // Fecha o popover ao clicar fora ou pressionar Esc
-  useEffect(() => {
-    if (!popoverOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (
-        anchorRef.current &&
-        !anchorRef.current.contains(e.target as Node) &&
-        popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
-      ) {
-        setPopoverOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPopoverOpen(false);
-    };
-    document.addEventListener("click", handleClick);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("click", handleClick);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [popoverOpen]);
+  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-  const scrollToTop = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  const toggleTheme = () => {
+    setThemeInternal((prev) => (prev === "dark" ? "light" : "dark"));
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
 
   const navItems = isAuthenticated ? ADMIN_ITEMS : AUTH_ITEMS;
 
@@ -86,28 +75,16 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
       {/* Barra flutuante fixa na base da tela (estilo brrranding.com) */}
       <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
         <div
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5 max-w-[calc(100vw-2rem)] overflow-x-auto"
+          className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-3 py-3 min-h-[56px] shrink-0"
         >
           {/* Avatar twobanks */}
           <img
             src="/twobanks.webp"
             alt="twobanks"
-            className="w-7 h-7 rounded-full object-cover border border-brand-blue/30 shrink-0"
+            className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-white/15"
           />
 
-          <div className="h-5 w-px bg-border shrink-0" />
-
-          {/* Voltar ao topo */}
-          <button
-            type="button"
-            onClick={scrollToTop}
-            aria-label="Voltar ao topo"
-            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors shrink-0"
-          >
-            <ArrowUp className="size-4" />
-          </button>
-
-          <div className="h-5 w-px bg-border shrink-0" />
+          <div className="h-6 w-px bg-border shrink-0" />
 
           {/* Links diretos principais (dock) */}
           {DOCK_ITEMS.map((item) => {
@@ -117,8 +94,7 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setPopoverOpen(false)}
-                className={`flex items-center justify-center w-8 h-8 rounded-xl transition-colors shrink-0 ${
+                className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors shrink-0 ${
                   active
                     ? "bg-brand-blue/10 text-brand-blue"
                     : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
@@ -126,12 +102,12 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
                 aria-label={item.label}
                 title={item.label}
               >
-                {Icon ? <Icon className="size-4" /> : <span className="text-[10px]">{item.label}</span>}
+                <Icon className="w-5 h-5 shrink-0" />
               </Link>
             );
           })}
 
-          <div className="h-5 w-px bg-border shrink-0" />
+          <div className="h-6 w-px bg-border shrink-0" />
 
           {/* Links condicionais de autenticação (diretamente na barra) */}
           {navItems.map((item) => {
@@ -141,8 +117,7 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setPopoverOpen(false)}
-                className={`flex items-center justify-center w-8 h-8 rounded-xl transition-colors shrink-0 ${
+                className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors shrink-0 ${
                   active
                     ? "bg-brand-blue/10 text-brand-blue"
                     : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
@@ -150,45 +125,24 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
                 aria-label={item.label}
                 title={item.label}
               >
-                <Icon className="size-4" />
+                <Icon className="w-5 h-5 shrink-0" />
               </Link>
             );
           })}
 
-          <div className="h-5 w-px bg-border shrink-0" />
+          <div className="h-6 w-px bg-border shrink-0" />
 
-          {/* Botão que abre o popover para cima com o alternador de tema */}
+          {/* Botão direto de alternar tema */}
           <button
             type="button"
-            onClick={() => setPopoverOpen((prev) => !prev)}
-            aria-expanded={popoverOpen}
-            aria-haspopup="true"
-            aria-label="Mais opções"
-            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors group shrink-0"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Alternar para tema claro" : "Alternar para tema escuro"}
+            className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors shrink-0 hover:bg-surface-2 hover:text-foreground`}
           >
-            <Gamepad className="size-4" />
+            {isDark ? <Sun className="w-5 h-5 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
           </button>
         </div>
       </div>
-
-      {/* Popover / menu expansível abrindo para cima (apenas alternador de tema) */}
-      {popoverOpen && (
-        <div
-          ref={popoverRef}
-          className="fixed bottom-[calc(100%+1rem)] inset-x-0 z-50 flex justify-center pointer-events-none mb-2"
-        >
-          <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setPopoverOpen(false)}
-              className="flex items-center justify-center w-10 h-10 rounded-xl transition-colors hover:bg-surface-2 hover:text-foreground"
-              aria-label="Alternar tema"
-            >
-              <ModeToggle />
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 }
