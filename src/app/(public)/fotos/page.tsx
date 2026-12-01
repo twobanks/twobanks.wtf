@@ -47,5 +47,12 @@ export default async function FotosPage() {
     },
   }));
 
-  return <FotografiasView photos={photos} />;
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-8">
+      <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+        Fotos
+      </h1>
+      <FotografiasView photos={photos} />
+    </div>
+  );
 }

@@ -1,6 +1,7 @@
 // components/PublicShell.tsx
 "use client";
 
+import { FloatingDock } from "@/components/FloatingDock";
 import { NowPlayingTrack, PublicFooter } from "@/components/PublicFooter";
 import { PublicHeader } from "@/components/PublicHeader";
 import { usePathname } from "next/navigation";
@@ -35,13 +36,19 @@ export function PublicShell({
         className={
           isHome
             ? "flex-1 flex flex-col items-center justify-center overflow-hidden px-4"
-            : "flex-1 pb-24 pt-38 sm:pt-46"
+            : "flex-1 pb-32 pt-38 sm:pt-46"
         }
       >
+        {pageTitle && !isHome && (
+          <h1 className="max-w-5xl mx-auto px-4 sm:px-6 text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+            {pageTitle}
+          </h1>
+        )}
         {children}
       </main>
 
       <PublicFooter isLoggedIn={isLoggedIn} currentTrack={currentTrack} />
+      <FloatingDock />
     </div>
   );
 }

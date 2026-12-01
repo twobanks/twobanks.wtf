@@ -42,6 +42,9 @@ export default async function ViagensPage() {
 
   return (
     <main className="min-h-screen w-full max-w-6xl mx-auto px-4 py-8">
+      <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+        Viagens
+      </h1>
       {trips.length === 0 ? (
         <EmptyState
           icon={MapPin}

@@ -117,6 +117,9 @@ const SOCIAL_LINKS: SocialLink[] = [
 export default function SobrePage() {
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
+      <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+        Sobre
+      </h1>
       <section className="w-full">
         <div className="w-full space-y-6">
           <div className="space-y-4 text-foreground leading-relaxed">
