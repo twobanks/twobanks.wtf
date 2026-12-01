@@ -67,6 +67,15 @@ export function FloatingDock() {
       {/* Barra flutuante fixa na base da tela (estilo brrranding.com) */}
       <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
         <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5">
+          {/* Avatar twobanks */}
+          <img
+            src="/twobanks.webp"
+            alt="twobanks"
+            className="w-7 h-7 rounded-full object-cover border border-brand-blue/30"
+          />
+
+          <div className="h-5 w-px bg-border shrink-0" />
+
           {/* Voltar ao topo */}
           <button
             type="button"
