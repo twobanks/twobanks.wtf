@@ -4,11 +4,11 @@ import GamesView from "@/components/games/GamesView";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Games",
+  title: "Jogos",
   description:
     "Biblioteca de jogos sincronizada da Steam e PlayStation Network: horas jogadas, troféus e últimos títulos.",
   openGraph: {
-    title: "Games",
+    title: "Jogos",
     description:
       "Acompanhe sua biblioteca de jogos da Steam e PSN em um só lugar.",
     type: "website",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "Games",
+    title: "Jogos",
     description:
       "Acompanhe sua biblioteca de jogos da Steam e PSN em um só lugar.",
   },
@@ -35,6 +35,8 @@ export default async function GamesPage() {
   });
 
   return (
-    <GamesView initialData={initialData} />
+    <main className="min-h-screen w-full max-w-6xl mx-auto px-4 py-8">
+      <GamesView initialData={initialData} />
+    </main>
   );
 }

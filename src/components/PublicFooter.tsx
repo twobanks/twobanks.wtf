@@ -20,7 +20,7 @@ const PUBLIC_NAV_ITEMS = [
   { href: "/atividades", label: "Atividades", icon: Activity },
   { href: "/viagens", label: "Viagens", icon: Compass },
   { href: "/fotos", label: "Fotos", icon: Camera },
-  { href: "/games", label: "Games", icon: Gamepad },
+  { href: "/games", label: "Jogos", icon: Gamepad },
 ];
 
 export interface NowPlayingTrack {

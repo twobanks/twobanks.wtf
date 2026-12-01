@@ -5,7 +5,7 @@ import { fetchGames, fetchGamesKpis } from "@/actions/games";
 import GamesAdminClient from "@/components/admin/GamesAdminClient";
 
 export const metadata: Metadata = {
-  title: "Games",
+  title: "Jogos",
 };
 
 export default async function AdminGamesPage() {

@@ -4,7 +4,8 @@ import { GameItem } from "@/actions/games";
 import { GameFilterPlatform, getStoreUrl } from "@/lib/games";
 import { getPlatformIcon } from "@/lib/platform-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, Search } from "lucide-react";
+import { StatCard } from "@/components/patterns";
+import { AlertCircle, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
@@ -12,6 +13,8 @@ const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
   { value: "steam", label: "Steam" },
   { value: "psn", label: "PSN" },
 ];
+
+const PAGE_SIZE = 10;
 
 interface GamesViewProps {
   initialData: {
@@ -33,51 +36,126 @@ function formatPlaytime(minutes: number): string {
   return `${m} min`;
 }
 
+function TopGameCard({
+  platform,
+  game,
+}: {
+  platform: "steam" | "psn";
+  game: GameItem | null;
+}) {
+  const info = getPlatformIcon(platform);
+  return (
+    <div className="p-4 rounded-xl border bg-surface-1 border-border flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <info.icon className="size-4" />
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Jogo mais jogado — {info.label}
+        </span>
+      </div>
+      {game ? (
+        <>
+          <p className="text-sm font-medium text-foreground truncate">
+            {game.title}
+          </p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {formatPlaytime(game.playtimeMinutes)}
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-muted-foreground">—</p>
+      )}
+    </div>
+  );
+}
+
 export default function GamesView({ initialData }: GamesViewProps) {
   const [search, setSearch] = useState("");
   const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
+  const [page, setPage] = useState(1);
   const [games] = useState<GameItem[]>(initialData.items);
 
-  const filtered = useMemo(() => {
-    return games.filter((g) => {
-      const matchSearch =
-        !search ||
-        g.title.toLowerCase().includes(search.toLowerCase());
-      const matchPlatform =
-        platformFilter === "all" || g.platform === platformFilter;
-      return matchPlatform && matchSearch;
-    });
-  }, [games, search, platformFilter]);
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setPage(1);
+  };
 
-  const totalGames = games.length;
-  const totalPlaytimeMinutes = games.reduce(
+  const handlePlatformChange = (value: GameFilterPlatform | null) => {
+    if (value !== null) {
+      setPlatformFilter(value);
+      setPage(1);
+    }
+  };
+
+  const gamesByPlatform = useMemo(() => {
+    return games.filter((g) => platformFilter === "all" || g.platform === platformFilter);
+  }, [games, platformFilter]);
+
+  const totalGames = gamesByPlatform.length;
+  const totalPlaytimeMinutes = gamesByPlatform.reduce(
     (sum, g) => sum + g.playtimeMinutes,
     0
   );
   const totalPlaytimeHours = totalPlaytimeMinutes / 60;
 
+  const topGameByPlatform = useMemo(() => {
+    const result: Record<string, GameItem | null> = {};
+    for (const platform of ["steam", "psn"] as const) {
+      const platformGames = games.filter((g) => g.platform === platform);
+      result[platform] =
+        platformGames.length > 0
+          ? platformGames.reduce(
+              (prev, cur) =>
+                cur.playtimeMinutes > prev.playtimeMinutes ? cur : prev
+            )
+          : null;
+    }
+    return result;
+  }, [games]);
+
+  const filtered = useMemo(() => {
+    return gamesByPlatform.filter((g) => {
+      const matchSearch =
+        !search || g.title.toLowerCase().includes(search.toLowerCase());
+      return matchSearch;
+    });
+  }, [gamesByPlatform, search]);
+
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      if (b.playtimeMinutes !== a.playtimeMinutes) {
+        return b.playtimeMinutes - a.playtimeMinutes;
+      }
+      return a.title.localeCompare(b.title);
+    });
+  }, [filtered]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+
+  const paginated = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const startItem = sorted.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endItem = Math.min(page * PAGE_SIZE, sorted.length);
+
   return (
     <div className="w-full space-y-8">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Total de jogos
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {totalGames}
-          </p>
-        </div>
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Tempo total acumulado
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {totalPlaytimeHours.toLocaleString("pt-BR", {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            })} h
-          </p>
-        </div>
+        <StatCard
+          label="Total de jogos"
+          value={totalGames}
+          surface={1}
+        />
+        <StatCard
+          label="Tempo total acumulado"
+          value={`${totalPlaytimeHours.toLocaleString("pt-BR", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })} h`}
+          surface={1}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <TopGameCard platform="steam" game={topGameByPlatform.steam} />
+        <TopGameCard platform="psn" game={topGameByPlatform.psn} />
       </div>
 
       {games.length === 0 ? (
@@ -101,7 +179,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                 type="text"
                 placeholder="Buscar por nome…"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-border bg-surface-1 text-foreground focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/50 placeholder:text-muted-foreground/50"
               />
             </div>
@@ -110,11 +188,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
               <span className="text-xs text-muted-foreground">Plataforma:</span>
               <Select
                 value={platformFilter}
-                onValueChange={(value) => {
-                  if (value !== null) {
-                    setPlatformFilter(value as GameFilterPlatform);
-                  }
-                }}
+                onValueChange={handlePlatformChange}
               >
                 <SelectTrigger className="w-[110px]">
                   <SelectValue placeholder="Todas" />
@@ -137,69 +211,111 @@ export default function GamesView({ initialData }: GamesViewProps) {
           </div>
 
           <div className="rounded-xl border bg-card border-border overflow-hidden">
-            {filtered.length === 0 ? (
+            {sorted.length === 0 ? (
               <div className="p-8 text-center text-subtle-foreground">
                 Nenhum jogo encontrado com estes filtros.
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Nome do Jogo
-                    </th>
-                    <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
-                      Plataforma
-                    </th>
-                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32">
-                      Tempo Jogado
-                    </th>
-                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
-                      Troféus
-                    </th>
-                    <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20">
-                      Link
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
-                  {filtered.map((g) => {
-                    const PlatformIcon = getPlatformIcon(g.platform).icon;
-                    const storeUrl = getStoreUrl(g);
-                    return (
-                      <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                        <td className="py-3 px-4 font-medium text-foreground truncate max-w-xs">
-                          {g.title}
-                        </td>
-                        <td className="py-3 px-4 flex items-center gap-2 w-24">
-                          <PlatformIcon className="size-4" />
-                          <span className="text-xs font-medium text-foreground">
-                            {getPlatformIcon(g.platform).label}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32">
-                          {formatPlaytime(g.playtimeMinutes)}
-                        </td>
-                        <td className="py-3 px-4 text-right text-xs tabular-nums w-24">
-                          {g.trophiesTotal
-                            ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
-                            : "—"}
-                        </td>
-                        <td className="py-3 px-4 text-right w-20">
-                          <a
-                            href={storeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-muted-foreground hover:text-brand-blue underline underline-offset-4"
-                          >
-                            Abrir loja
-                          </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Nome do Jogo
+                      </th>
+                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                        Plataforma
+                      </th>
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32">
+                        Tempo Jogado
+                      </th>
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                        Troféus
+                      </th>
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20">
+                        Link
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {paginated.map((g) => {
+                      const PlatformIcon = getPlatformIcon(g.platform).icon;
+                      const storeUrl = getStoreUrl(g);
+                      return (
+                        <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
+                          <td className="py-3 px-4 font-medium text-foreground truncate max-w-xs">
+                            {g.title}
+                          </td>
+                          <td className="py-3 px-4 flex items-center gap-2 w-24">
+                            <PlatformIcon className="size-4" />
+                            <span className="text-xs font-medium text-foreground">
+                              {getPlatformIcon(g.platform).label}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32">
+                            {formatPlaytime(g.playtimeMinutes)}
+                          </td>
+                          <td className="py-3 px-4 text-right text-xs tabular-nums w-24">
+                            {g.trophiesTotal
+                              ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
+                              : "—"}
+                          </td>
+                          <td className="py-3 px-4 text-right w-20">
+                            <a
+                              href={storeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-muted-foreground hover:text-brand-blue underline underline-offset-4"
+                            >
+                              Abrir loja
+                            </a>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-muted-foreground">
+                  <p className="tabular-nums">
+                    Mostrando{" "}
+                    <span className="font-semibold text-foreground">
+                      {startItem}–{endItem}
+                    </span>{" "}
+                    de{" "}
+                    <span className="font-semibold text-foreground">
+                      {sorted.length}
+                    </span>{" "}
+                    jogos
+                  </p>
+
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage(page - 1)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                    >
+                      <ChevronLeft className="size-3.5 text-subtle-foreground" />
+                      Anterior
+                    </button>
+
+                    <span className="px-2 font-medium tabular-nums text-subtle-foreground">
+                      Página {page} de {totalPages}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage(page + 1)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                    >
+                      Próxima
+                      <ChevronRight className="size-3.5 text-subtle-foreground" />
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         </>

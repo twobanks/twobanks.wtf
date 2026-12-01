@@ -49,7 +49,7 @@ const contentItems = [
   { title: "Livros", href: "/admin/livros", icon: BookOpen },
   { title: "Fotos", href: "/admin/fotos", icon: Camera },
   { title: "Equipamentos", href: "/admin/equipamentos", icon: Watch },
-  { title: "Games", href: "/admin/games", icon: Gamepad },
+  { title: "Jogos", href: "/admin/games", icon: Gamepad },
 ]
 
 const styleSidebar = {

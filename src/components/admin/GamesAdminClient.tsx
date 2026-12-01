@@ -25,7 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, RefreshCw, Search } from "lucide-react";
+import { StatCard } from "@/components/patterns";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
 import React, { useCallback, useMemo, useState } from "react";
 
 const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
@@ -33,6 +34,8 @@ const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
   { value: "steam", label: "Steam" },
   { value: "psn", label: "PSN" },
 ];
+
+const PAGE_SIZE = 10;
 
 interface GamesAdminClientProps {
   initialGames: GameItem[];
@@ -54,6 +57,38 @@ function formatPlaytime(minutes: number): string {
   return `${m} min`;
 }
 
+function TopGameCard({
+  platform,
+  game,
+}: {
+  platform: "steam" | "psn";
+  game: GameItem | null;
+}) {
+  const info = getPlatformIcon(platform);
+  return (
+    <div className="p-4 rounded-xl border bg-surface-1 border-border flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <info.icon className="size-4" />
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Jogo mais jogado — {info.label}
+        </span>
+      </div>
+      {game ? (
+        <>
+          <p className="text-sm font-medium text-foreground truncate">
+            {game.title}
+          </p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {formatPlaytime(game.playtimeMinutes)}
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-muted-foreground">—</p>
+      )}
+    </div>
+  );
+}
+
 export default function GamesAdminClient({
   initialGames,
   initialKpis,
@@ -62,23 +97,38 @@ export default function GamesAdminClient({
   const [search, setSearch] = useState("");
   const [platformFilter, setPlatformFilter] = useState<GameFilterPlatform>("all");
   const [isSyncingSteam, setIsSyncingSteam] = useState(false);
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setPage(1);
+  };
+
+  const handlePlatformChange = (value: GameFilterPlatform | null) => {
+    if (value !== null) {
+      setPlatformFilter(value);
+      setPage(1);
+      reload();
+    }
+  };
   const [isSyncingPsn, setIsSyncingPsn] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<{
     message: string;
     ok: boolean;
   } | null>(null);
-  const [games, setGames] = useState<GameItem[]>(initialGames);
+  const [allGames, setAllGames] = useState<GameItem[]>(initialGames);
   const [kpis, setKpis] = useState<{
     totalGames: number;
     totalPlaytimeMinutes: number;
     totalPlaytimeHours: number;
   }>(initialKpis);
+  const [page, setPage] = useState(1);
 
   const reload = useCallback(async () => {
     const result = await fetchGames({ userId, platform: platformFilter });
     const k = await fetchGamesKpis({ userId, platform: platformFilter });
-    setGames(result.items);
+    setAllGames(result.items);
     setKpis(k);
+    setPage(1);
   }, [userId, platformFilter]);
 
   const handleSyncSteam = async () => {
@@ -125,23 +175,60 @@ export default function GamesAdminClient({
     }
   };
 
+  // Jogos da plataforma selecionada (para a tabela e KPIs dinâmicos)
+  const gamesByPlatform = useMemo(() => {
+    return allGames.filter(
+      (g) => platformFilter === "all" || g.platform === platformFilter
+    );
+  }, [allGames, platformFilter]);
+
+  // Cards fixos de topo por plataforma (não afetados por filtro, busca ou paginação)
+  const topGameByPlatform = useMemo(() => {
+    const result: Record<string, GameItem | null> = {};
+    for (const platform of ["steam", "psn"] as const) {
+      const platformGames = allGames.filter((g) => g.platform === platform);
+      result[platform] =
+        platformGames.length > 0
+          ? platformGames.reduce(
+              (prev, cur) =>
+                cur.playtimeMinutes > prev.playtimeMinutes ? cur : prev
+            )
+          : null;
+    }
+    return result;
+  }, [allGames]);
+
+  // Filtro de busca sobre os jogos da plataforma selecionada
   const filtered = useMemo(() => {
-    return games.filter((g) => {
+    return gamesByPlatform.filter((g) => {
       const matchSearch =
-        !search ||
-        g.title.toLowerCase().includes(search.toLowerCase());
-      const matchPlatform =
-        platformFilter === "all" || g.platform === platformFilter;
-      return matchPlatform && matchSearch;
+        !search || g.title.toLowerCase().includes(search.toLowerCase());
+      return matchSearch;
     });
-  }, [games, search, platformFilter]);
+  }, [gamesByPlatform, search]);
+
+  // Ordenação consistente: tempo jogado decrescente, depois nome
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      if (b.playtimeMinutes !== a.playtimeMinutes) {
+        return b.playtimeMinutes - a.playtimeMinutes;
+      }
+      return a.title.localeCompare(b.title);
+    });
+  }, [filtered]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+
+  const paginated = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const startItem = sorted.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endItem = Math.min(page * PAGE_SIZE, sorted.length);
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Games
+            Jogos
           </h1>
           <p className="text-sm text-muted-foreground">
             Biblioteca de jogos sincronizada da Steam e PlayStation Network.
@@ -193,25 +280,24 @@ export default function GamesAdminClient({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Total de jogos
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {kpis.totalGames}
-          </p>
-        </div>
-        <div className="p-4 rounded-xl border bg-surface-1 border-border">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Tempo total acumulado
-          </p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {kpis.totalPlaytimeHours.toLocaleString("pt-BR", {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            })} h
-          </p>
-        </div>
+        <StatCard
+          label="Total de jogos"
+          value={kpis.totalGames}
+          surface={1}
+        />
+        <StatCard
+          label="Tempo total acumulado"
+          value={`${kpis.totalPlaytimeHours.toLocaleString("pt-BR", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })} h`}
+          surface={1}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <TopGameCard platform="steam" game={topGameByPlatform.steam} />
+        <TopGameCard platform="psn" game={topGameByPlatform.psn} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -221,7 +307,7 @@ export default function GamesAdminClient({
             type="text"
             placeholder="Buscar por nome…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-border bg-surface-1 text-foreground focus:border-brand-blue focus:ring-1 focus:ring-brand-blue/50 placeholder:text-muted-foreground/50"
           />
         </div>
@@ -230,12 +316,7 @@ export default function GamesAdminClient({
           <span className="text-xs text-muted-foreground">Plataforma:</span>
           <Select
             value={platformFilter}
-            onValueChange={(value) => {
-              if (value !== null) {
-                setPlatformFilter(value as GameFilterPlatform);
-                reload();
-              }
-            }}
+            onValueChange={handlePlatformChange}
           >
             <SelectTrigger className="w-[110px]">
               <SelectValue placeholder="Todas" />
@@ -257,7 +338,7 @@ export default function GamesAdminClient({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {sorted.length === 0 ? (
         <div className="p-8 text-center text-subtle-foreground">
           Nenhum jogo encontrado.
         </div>
@@ -274,7 +355,7 @@ export default function GamesAdminClient({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((g) => {
+              {paginated.map((g) => {
                 const PlatformIcon = getPlatformIcon(g.platform).icon;
                 const storeUrl = getStoreUrl(g);
                 return (
@@ -311,6 +392,46 @@ export default function GamesAdminClient({
               })}
             </TableBody>
           </Table>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-muted-foreground">
+            <p className="tabular-nums">
+              Mostrando{" "}
+              <span className="font-semibold text-foreground">
+                {startItem}–{endItem}
+              </span>{" "}
+              de{" "}
+              <span className="font-semibold text-foreground">
+                {sorted.length}
+              </span>{" "}
+              jogos
+            </p>
+
+            <div className="inline-flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                <ChevronLeft className="size-3.5 text-subtle-foreground" />
+                Anterior
+              </button>
+
+              <span className="px-2 font-medium tabular-nums text-subtle-foreground">
+                Página {page} de {totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                Próxima
+                <ChevronRight className="size-3.5 text-subtle-foreground" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
