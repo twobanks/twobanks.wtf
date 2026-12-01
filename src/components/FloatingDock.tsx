@@ -75,14 +75,14 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
       {/* Barra flutuante fixa na base da tela (estilo brrranding.com) */}
       <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
         <div
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-3 py-3 min-h-[56px] shrink-0"
+          className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-3 py-4 min-h-[60px] shrink-0"
         >
           {/* Avatar twobanks */}
-          <div className="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-card/50 ring-1 ring-white/10">
+          <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-full">
             <img
               src="/twobanks.webp"
               alt="twobanks"
-              className="w-8 h-8 rounded-full object-contain p-0.5 image-rendering-auto shrink-0"
+              className="w-10 h-10 rounded-full object-contain p-0.5 image-rendering-auto shrink-0"
             />
           </div>
 
