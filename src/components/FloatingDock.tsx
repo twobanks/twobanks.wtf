@@ -3,13 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Activity,
-  ArrowUp,
-  Gamepad,
-  Home,
-  User,
-} from "lucide-react";
+import type { ComponentType } from "react";
+import { Activity, ArrowUp, Gamepad, Home, LogIn, User } from "lucide-react";
+
+import { ModeToggle } from "./ModeToggle";
 
 const DOCK_ITEMS = [
   { href: "/", label: "Início", icon: Home },
@@ -18,9 +15,14 @@ const DOCK_ITEMS = [
   { href: "/sobre", label: "Sobre", icon: User },
 ] as const;
 
-const POPOVER_ITEMS = [
+const POPOVER_ITEMS: {
+  href: string;
+  label: string;
+  icon?: ComponentType<{ className?: string }>;
+}[] = [
   { href: "/viagens", label: "Viagens" },
   { href: "/fotos", label: "Fotos" },
+  { href: "/login", label: "Login", icon: LogIn },
 ] as const;
 
 export function FloatingDock() {
@@ -123,13 +125,14 @@ export function FloatingDock() {
         >
           <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5">
             {POPOVER_ITEMS.map((item) => {
+              const Icon = item.icon;
               const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setPopoverOpen(false)}
-                  className={`flex items-center justify-center w-10 h-10 rounded-xl text-sm font-medium transition-colors ${
+                  className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
                     active
                       ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
                       : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
@@ -137,10 +140,19 @@ export function FloatingDock() {
                   aria-label={item.label}
                   title={item.label}
                 >
-                  {item.label}
+                  {Icon ? <Icon className="size-4" /> : <span className="text-sm font-medium">{item.label}</span>}
                 </Link>
               );
             })}
+            <div className="h-5 w-px bg-border shrink-0" />
+            <button
+              type="button"
+              onClick={() => setPopoverOpen(false)}
+              className="flex items-center justify-center w-10 h-10 rounded-xl transition-colors hover:bg-surface-2 hover:text-foreground"
+              aria-label="Alternar tema"
+            >
+              <ModeToggle />
+            </button>
           </div>
         </div>
       )}
