@@ -48,7 +48,7 @@ export function PublicShell({
       </main>
 
       <PublicFooter isLoggedIn={isLoggedIn} currentTrack={currentTrack} />
-      <FloatingDock />
+      <FloatingDock isAuthenticated={isLoggedIn} />
     </div>
   );
 }

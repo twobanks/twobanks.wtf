@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { Activity, ArrowUp, Gamepad, Home, LogIn, User } from "lucide-react";
+import { Activity, ArrowUp, Gamepad, Home, Layout, LogIn, User, Wallet } from "lucide-react";
 
 import { ModeToggle } from "./ModeToggle";
 
@@ -22,10 +22,30 @@ const POPOVER_ITEMS: {
 }[] = [
   { href: "/viagens", label: "Viagens" },
   { href: "/fotos", label: "Fotos" },
-  { href: "/login", label: "Login", icon: LogIn },
 ] as const;
 
-export function FloatingDock() {
+const AUTH_ITEMS: {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  { href: "/login", label: "Login", icon: LogIn },
+];
+
+const ADMIN_ITEMS: {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  { href: "/admin", label: "Admin", icon: Layout },
+  { href: "/admin/carteira", label: "Carteira", icon: Wallet },
+];
+
+interface FloatingDockProps {
+  isAuthenticated?: boolean;
+}
+
+export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
   const pathname = usePathname();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -153,6 +173,55 @@ export function FloatingDock() {
                 </Link>
               );
             })}
+            {isAuthenticated ? (
+              <>
+                <div className="h-5 w-px bg-border shrink-0" />
+                {ADMIN_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setPopoverOpen(false)}
+                      className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
+                        active
+                          ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
+                          : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
+                      }`}
+                      aria-label={item.label}
+                      title={item.label}
+                    >
+                      <Icon className="size-4" />
+                    </Link>
+                  );
+                })}
+              </>
+            ) : (
+              <>
+                <div className="h-5 w-px bg-border shrink-0" />
+                {AUTH_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setPopoverOpen(false)}
+                      className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
+                        active
+                          ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
+                          : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
+                      }`}
+                      aria-label={item.label}
+                      title={item.label}
+                    >
+                      <Icon className="size-4" />
+                    </Link>
+                  );
+                })}
+              </>
+            )}
             <div className="h-5 w-px bg-border shrink-0" />
             <button
               type="button"
