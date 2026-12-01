@@ -10,6 +10,15 @@ describe("routes", () => {
     it("should have LOGIN route", () => {
       expect(ROUTES.LOGIN).toBe("/login");
     });
+    describe("PUBLIC routes", () => {
+      it("should have PUBLIC.TREINOS", () => {
+        expect(ROUTES.PUBLIC.TREINOS).toBe("/treinos");
+      });
+
+      it("should keep PUBLIC.ATIVIDADES as legacy redirect target", () => {
+        expect(ROUTES.PUBLIC.ATIVIDADES).toBe("/atividades");
+      });
+    });
 
     describe("ADMIN routes", () => {
       it("should have ADMIN.ROOT", () => {

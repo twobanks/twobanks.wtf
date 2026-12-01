@@ -24,7 +24,7 @@ const routeLabels: Record<string, string> = {
   "/admin/livros": "Livros",
   "/admin/tarefas": "Tarefas",
   "/sobre": "Sobre",
-  "/atividades": "Atividades",
+  "/treinos": "Treinos",
   "/viagens": "Viagens",
   "/fotos": "Fotos",
   "/admin/tokens": "Design Tokens",

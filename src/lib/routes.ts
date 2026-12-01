@@ -9,7 +9,8 @@ export const ROUTES = {
   PUBLIC: {
     ROOT: "/",
     SOBRE: "/sobre",
-    ATIVIDADES: "/atividades",
+    TREINOS: "/treinos",
+    ATIVIDADES: "/atividades", // legacy: mantido por compatibilidade (redirect para /treinos)
     FOTOS: "/fotos",
     VIAGENS: "/viagens",
     VIAGEM: (slug: string) => `/viagens/${slug}`,

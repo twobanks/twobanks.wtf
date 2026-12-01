@@ -53,7 +53,7 @@ export default function AtividadesFooter({
     }
     
     const queryString = params.toString()
-    return queryString ? `/atividades?${queryString}` : "/atividades"
+    return queryString ? `/treinos?${queryString}` : "/treinos"
   }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -70,12 +70,12 @@ export default function AtividadesFooter({
     }
     
     const queryString = params.toString()
-    router.push(queryString ? `/atividades?${queryString}` : "/atividades")
+    router.push(queryString ? `/treinos?${queryString}` : "/treinos")
     setIsFiltersOpen(false)
   }
 
   const handleClearFilters = () => {
-    router.push("/atividades")
+    router.push("/treinos")
     setIsFiltersOpen(false)
   }
 

@@ -13,7 +13,7 @@ interface RouteMeta {
 
 const ROUTE_META: Record<string, RouteMeta> = {
   "/sobre": { title: "sobre", color: "#ED6998" },
-  "/atividades": { title: "atividades", color: "#6FC5EF" },
+  "/treinos": { title: "treinos", color: "#6FC5EF" },
   "/viagens": { title: "viagens", color: "#f5b114" },
   "/fotos": { title: "fotos", color: "#EEE400" },
   "/games": { title: "games", color: "#1B2838" },

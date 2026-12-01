@@ -31,12 +31,12 @@ export default function AtividadesFilters({
     }
     
     const queryString = params.toString()
-    router.push(queryString ? `/atividades?${queryString}` : "/atividades")
+    router.push(queryString ? `/treinos?${queryString}` : "/treinos")
     setIsOpen(false) // Fecha o dropdown após aplicar
   }
 
   const handleClearFilters = () => {
-    router.push("/atividades")
+    router.push("/treinos")
     setIsOpen(false)
   }
 

@@ -16,7 +16,7 @@ export async function syncStravaAction(fullSync = false) {
       userId: session.user.id,
     });
 
-    revalidatePath("/atividades");
+    revalidatePath("/treinos");
     revalidatePath("/viagens");
 
     const message =

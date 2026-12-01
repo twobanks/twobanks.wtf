@@ -101,7 +101,7 @@ export async function toggleGearStatus(gearId: string): Promise<{
     .set({ status: newStatus, updatedAt: new Date() })
     .where(eq(gear.id, gearId));
 
-  revalidatePath("/atividades");
+  revalidatePath("/treinos");
   revalidatePath("/admin/equipamentos");
 
   return {
@@ -122,7 +122,7 @@ export async function syncGearFromStrava(): Promise<{
 
   try {
     await fetchAndSaveAllGearDetails();
-    revalidatePath("/atividades");
+    revalidatePath("/treinos");
     revalidatePath("/admin/equipamentos");
     return { ok: true, message: "Equipamentos sincronizados com o Strava." };
   } catch (_error) {
@@ -185,7 +185,7 @@ export async function upsertGear({
       })
       .where(eq(gear.id, id));
 
-    revalidatePath("/atividades");
+    revalidatePath("/treinos");
     revalidatePath("/admin/equipamentos");
 
     return { ok: true, message: "Equipamento atualizado.", gearId: id };
@@ -209,7 +209,7 @@ export async function upsertGear({
     })
     .returning({ id: gear.id });
 
-    revalidatePath("/atividades");
+    revalidatePath("/treinos");
     revalidatePath("/admin/equipamentos");
 
     return {
