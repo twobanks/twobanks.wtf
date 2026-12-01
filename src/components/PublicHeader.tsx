@@ -5,50 +5,7 @@ import { LogoTwoBanks } from "./twobanks";
 
 export type { NowPlayingTrack } from "./PublicFooter";
 
-interface RouteMeta {
-  title: string;
-  color?: string;
-}
-
-const ROUTE_META: Record<string, RouteMeta> = {
-  "/sobre": { title: "sobre", color: "#ED6998" },
-  "/treinos": { title: "treinos", color: "#6FC5EF" },
-  "/viagens": { title: "viagens", color: "#f5b114" },
-  "/fotos": { title: "fotos", color: "#EEE400" },
-  "/games": { title: "games", color: "#1B2838" },
-  "/login": { title: "login" },
-  "/admin/carteira": { title: "carteira" },
-};
-
-function resolveRouteMeta(pathname: string): RouteMeta {
-  if (ROUTE_META[pathname]) {
-    return ROUTE_META[pathname];
-  }
-
-  const matchedEntry = Object.entries(ROUTE_META).find(([route]) =>
-    pathname.startsWith(`${route}/`)
-  );
-
-  return matchedEntry ? matchedEntry[1] : { title: "" };
-}
-
-interface PublicHeaderProps {
-  title?: string;
-  accentColor?: string;
-}
-
-export function PublicHeader({ title, accentColor }: PublicHeaderProps) {
-  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
-  const isHome = pathname === "/";
-
-  if (isHome) {
-    return null;
-  }
-
-  const routeMeta = resolveRouteMeta(pathname);
-  const pageTitle = title ?? routeMeta.title;
-  const _bubbleColor = accentColor ?? routeMeta.color;
-
+export function PublicHeader() {
   return (
     <header className="fixed top-0 inset-x-0 z-50 w-full bg-background border-b border-border">
       <div className="max-w-5xl mx-auto h-28 sm:h-36 px-4 sm:px-6 flex items-center justify-center gap-4">
@@ -60,12 +17,6 @@ export function PublicHeader({ title, accentColor }: PublicHeaderProps) {
         >
           <LogoTwoBanks className="w-36 sm:w-48 h-auto" />
         </Link>
-
-        {pageTitle && (
-          <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            {pageTitle}
-          </span>
-        )}
       </div>
     </header>
   );
