@@ -6,6 +6,7 @@ import { getPlatformIcon } from "@/lib/platform-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatCard } from "@/components/patterns";
 import { AlertCircle, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { formatLifeTimeLine } from "@/lib/life-time";
 import React, { useMemo, useState } from "react";
 
 const PLATFORM_FILTERS: { value: GameFilterPlatform; label: string }[] = [
@@ -151,6 +152,12 @@ export default function GamesView({ initialData }: GamesViewProps) {
           })} h`}
           surface={1}
         />
+      </div>
+
+      <div className="px-4 md:px-0">
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {formatLifeTimeLine(totalPlaytimeMinutes)}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
