@@ -4,21 +4,21 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Sobre",
   description:
-    "Um pouco sobre quem eu sou, o que ando ouvindo, lendo e acumulando de quilômetros.",
+    "Um pouco sobre quem eu sou, o que ando ouvindo, lendo e acumulando de quilômetros. Página sobre o projeto twobanks.wtf, sua filosofia local-first e as frentes acompanhadas.",
   openGraph: {
     type: "website",
     locale: "pt_BR",
     url: "/sobre",
-    title: "Sobre",
+    title: "Sobre — twobanks.wtf",
     description:
-      "Um pouco sobre quem eu sou, o que ando ouvindo, lendo e acumulando de quilômetros.",
+      "Perfil de Thiago Gonçalves Soares, o projeto twobanks.wtf e suas frentes: treinos, jogos, fotos e viagens.",
     siteName: "BANKS",
   },
   twitter: {
     card: "summary",
-    title: "Sobre",
+    title: "Sobre — twobanks.wtf",
     description:
-      "Um pouco sobre quem eu sou, o que ando ouvindo, lendo e acumulando de quilômetros.",
+      "Perfil de Thiago Gonçalves Soares, o projeto twobanks.wtf e suas frentes: treinos, jogos, fotos e viagens.",
   },
 };
 
@@ -120,66 +120,143 @@ export default function SobrePage() {
       <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
         Sobre
       </h1>
-      <section className="w-full">
-        <div className="w-full space-y-6">
-          <div className="space-y-4 text-foreground leading-relaxed">
-            <p>
-              Salveeee!! Meu nome é <strong title="o pai!">Thiago</strong>. Nascido em{" "}
-              <strong>Brasília de Minas</strong> <span>(norte de minas)</span>, porém, cresci e vivo em{" "}
-              <strong title="capital do Triângulo Mineiro">Uberaba, Minas Gerais</strong>. Atualmente estou
-              trabalhando como <strong title="Desenvolvedor Front-End">Desenvolvedor Front-End</strong> na{" "}
-              <Link
-                href="https://www.foton.la/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-blue-600 dark:hover:text-blue-400"
-              >
-                Fóton
-              </Link>
-              , alocado no{" "}
-              <Link
-                href="https://www.bnb.gov.br/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-blue-600 dark:hover:text-blue-400"
-              >
-                Banco do Nordeste (BNB)
-              </Link>
-              .
-            </p>
-            <p>
-              No meu tempo livre, pratico <strong title="mountain bike">mountain bike</strong> e, nas horas
-              vagas, estou na trilha, treinando para <strong>ultramaratonas</strong> 🏃. Estou sempre ouvindo
-              música <span>(preferencialmente rap)</span>🎧, torço pelo time do{" "}
-              <strong title="MAIOR DE MINAS ✋✌">Cruzeiro</strong>🦊, assisto a <strong>NBA</strong> 🏀 e,
-              atualmente, jogo <strong title="Battlefield V">Battlefield VI</strong>.
-            </p>
-          </div>
-
-          {/* Links das Redes Sociais */}
-          <div className="pt-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-3">
-              Onde me encontrar
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {SOCIAL_LINKS.map((social) => (
-                <Link
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.name}
-                  title={`${social.name} (${social.handle})`}
-                  className="inline-flex items-center justify-center p-2.5 rounded-xl border border-border bg-surface-1 text-muted-foreground hover:border-border-hover hover:text-foreground hover:-translate-y-0.5 transition-all"
-                >
-                  {social.icon}
-                </Link>
-              ))}
-            </div>
-          </div>
+      {/* Apresentação / Quem sou */}
+      <section className="w-full space-y-6">
+        <div className="space-y-4 text-foreground leading-relaxed">
+          <p>
+            Salveeee!! Meu nome é <strong title="o pai!">Thiago</strong>. Nascido em{" "}
+            <strong>Brasília de Minas</strong> <span>(norte de minas)</span>, porém, cresci e vivo em{" "}
+            <strong title="capital do Triângulo Mineiro">Uberaba, Minas Gerais</strong>. Atualmente estou
+            trabalhando como <strong title="Desenvolvedor Front-End">Desenvolvedor Front-End</strong> na{" "}
+            <Link
+              href="https://www.foton.la/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-blue-600 dark:hover:text-blue-400"
+            >
+              Fóton
+            </Link>
+            , alocado no{" "}
+            <Link
+              href="https://www.bnb.gov.br/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-blue-600 dark:hover:text-blue-400"
+            >
+              Banco do Nordeste (BNB)
+            </Link>
+            .
+          </p>
+          <p>
+            No meu tempo livre, pratico <strong title="mountain bike">mountain bike</strong> e, nas horas
+            vagas, estou na trilha, treinando para <strong>ultramaratonas</strong> 🏃. Estou sempre ouvindo
+            música <span>(preferencialmente rap)</span>🎧, torço pelo time do{" "}
+            <strong title="MAIOR DE MINAS ✋✌">Cruzeiro</strong>🦊, assisto a{" "}
+            <strong>NBA</strong> 🏀 e, atualmente, jogo <strong title="Battlefield V">Battlefield VI</strong>.
+          </p>
+          <p>
+            O domínio <strong>twobanks.wtf</strong> é o meu portal pessoal de registro de &ldquo;aleatoriedades&rdquo;: um
+            lugar onde concentro dados próprios sobre treinos, jogos, fotos e viagens, sem depender de plataformas
+            terceiras para persistir o que me importa.
+          </p>
         </div>
       </section>
 
-      </main>
+      {/* O Projeto twobanks.wtf & Filosofia Local-First */}
+      <section className="w-full space-y-6">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+          O Projeto twobanks.wtf & Filosofia Local-First
+        </h2>
+        <div className="space-y-4 text-foreground leading-relaxed">
+          <p>
+            O <strong>twobanks.wtf</strong> nasceu da necessidade de consolidar meus dados pessoais em uma base
+            própria, sob meu controle, em vez de espalhá-los por serviços externos. A proposta é simples:{" "}
+            <strong>local-first</strong>. Os dados são persistidos em uma base própria (Neon + Drizzle ORM) e
+            sincronizados sob demanda — via ações administrativas ou scripts de sincronização (Strava, COROS,
+            Spotify, PSN, etc.) — nunca dependendo de APIs externas no tempo de renderização da página.
+          </p>
+          <p>
+            Cada módulo do site consome apenas do banco local via Server Components e Server Actions do Next.js,
+            garantindo previsibilidade, privacidade e propriedade total dos dados. Se um serviço externo sair do ar
+            ou mudar sua API, meus dados permanecem acessíveis e sob minha gestão.
+          </p>
+        </div>
+      </section>
+
+      {/* Frentes & Módulos do Site */}
+      <section className="w-full space-y-6">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+          Frentes & Módulos do Site
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link
+            href="/treinos"
+            className="group flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-brand-blue/50 transition-colors"
+          >
+            <span className="size-8 text-muted-foreground group-hover:text-brand-blue transition-colors">🏃</span>
+            <span className="text-sm font-medium text-foreground group-hover:text-brand-blue">Treinos</span>
+          </Link>
+          <Link
+            href="/games"
+            className="group flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-brand-blue/50 transition-colors"
+          >
+            <span className="size-8 text-muted-foreground group-hover:text-brand-blue transition-colors">🎮</span>
+            <span className="text-sm font-medium text-foreground group-hover:text-brand-blue">Jogos</span>
+          </Link>
+          <Link
+            href="/viagens"
+            className="group flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-brand-blue/50 transition-colors"
+          >
+            <span className="size-8 text-muted-foreground group-hover:text-brand-blue transition-colors">🗺️</span>
+            <span className="text-sm font-medium text-foreground group-hover:text-brand-blue">Viagens</span>
+          </Link>
+          <Link
+            href="/fotos"
+            className="group flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-brand-blue/50 transition-colors"
+          >
+            <span className="size-8 text-muted-foreground group-hover:text-brand-blue transition-colors">📸</span>
+            <span className="text-sm font-medium text-foreground group-hover:text-brand-blue">Fotos</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Stack & Colophon + Redes Sociais */}
+      <section className="w-full space-y-6 border-t border-border pt-8">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+          Stack & Colophon
+        </h2>
+        <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+          <p>
+            Desenvolvido por <strong>Thiago Gonçalves Soares</strong> ({"otwobanks"}). O site é um projeto
+            pessoal de registro e automação de dados próprios.
+          </p>
+          <p>
+            <strong>Colophon:</strong> Next.js 16 • React 19 • TypeScript • Tailwind CSS v4 • Neon • Drizzle ORM
+            • NextAuth.js v5 • shadcn/ui • Lucide React • Recharts • Mapbox GL.
+          </p>
+        </div>
+
+        <div className="pt-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-3">
+            Onde me encontrar
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {SOCIAL_LINKS.map((social) => (
+              <Link
+                key={social.name}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.name}
+                title={`${social.name} (${social.handle})`}
+                className="inline-flex items-center justify-center p-2.5 rounded-xl border border-border bg-surface-1 text-muted-foreground hover:border-brand-blue hover:text-brand-blue hover:-translate-y-0.5 transition-all"
+              >
+                {social.icon}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
