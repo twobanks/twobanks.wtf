@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-export type SectionTab = "informacoes" | "atividades" | "provas";
+export type SectionTab = "informacoes" | "equipamentos" | "atividades" | "provas";
 
 export interface ModalityDataset {
   totalMeters: number;
@@ -437,6 +437,12 @@ export function AtividadesView({
   }[] = [
     { key: "informacoes", label: "Informações", icon: BarChart3 },
     {
+      key: "equipamentos",
+      label: "Equipamentos",
+      icon: Watch,
+      badge: gearItems.length,
+    },
+    {
       key: "atividades",
       label: "Atividades",
       icon: List,
@@ -521,7 +527,7 @@ export function AtividadesView({
             <UnifiedFiltersBar
               modality={modality}
               onModalityChange={handleModalityChange}
-              showYear={activeSection !== "provas"}
+              showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
               years={availableYears}
               selectedYear={selectedYear}
               onYearChange={handleYearChange}
@@ -531,13 +537,11 @@ export function AtividadesView({
       </div>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        {/* TAB 1: INFORMAÇÕES (Estilo Editorial + Barra de Proporção) */}
+        {/* TAB 1: INFORMAÇÕES (Distância total acumulada + Resumo do ano em 100% width) */}
         {activeSection === "informacoes" && (
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            {/* Linha superior: Distância Total Acumulada + Resumo de 2026 lado a lado */}
-            <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Bloco 1: Distância Total Acumulada */}
-              <div className="space-y-6">
+          <section className="space-y-6">
+            {/* Bloco 1: Distância Total Acumulada (100% width) */}
+            <div className="w-full space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
@@ -617,8 +621,8 @@ export function AtividadesView({
               })()}
             </div>
 
-            {/* Bloco 2: Resumo do Ano Selecionado (Lista limpa com divisores) */}
-            <div className="space-y-4">
+            {/* Bloco 2: Resumo do Ano Selecionado (100% width) */}
+            <div className="w-full space-y-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
                 Resumo de {selectedYear}
               </h3>
@@ -658,23 +662,6 @@ export function AtividadesView({
                 )}
               </div>
             </div>
-
-            </div>
-
-            {/* Coluna 1: Calendário / Streak mensal */}
-            <div>
-              <MonthlyStreakWidget workouts={allWorkouts} />
-            </div>
-
-            {/* Coluna 2: Equipamentos - Abas ATIVO / APOSENTADO */}
-            <div>
-              <GearTabsSection
-                activeGear={activeGear}
-                retiredGear={retiredGear}
-                gearTab={gearTab}
-                setGearTab={setGearTab}
-              />
-            </div>
           </section>
         )}
 
@@ -688,6 +675,11 @@ export function AtividadesView({
               <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-2 text-subtle-foreground tabular-nums">
                 {workoutsPage.totalCount}
               </span>
+            </div>
+
+            {/* Calendário de atividades realizadas */}
+            <div className="w-full">
+              <MonthlyStreakWidget workouts={allWorkouts} />
             </div>
 
             <div
@@ -761,6 +753,29 @@ export function AtividadesView({
                 </div>
               </div>
             )}
+          </section>
+        )}
+
+        {/* TAB EQUIPAMENTOS */}
+        {activeSection === "equipamentos" && (
+          <section className="space-y-5 scroll-mt-48">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                Equipamentos
+              </h2>
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-2 text-subtle-foreground tabular-nums">
+                {gearItems.length}
+              </span>
+            </div>
+
+            <div className="w-full">
+              <GearTabsSection
+                activeGear={activeGear}
+                retiredGear={retiredGear}
+                gearTab={gearTab}
+                setGearTab={setGearTab}
+              />
+            </div>
           </section>
         )}
 
