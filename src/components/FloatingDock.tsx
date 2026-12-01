@@ -8,20 +8,17 @@ import { Activity, ArrowUp, Gamepad, Home, Layout, LogIn, User, Wallet } from "l
 
 import { ModeToggle } from "./ModeToggle";
 
-const DOCK_ITEMS = [
-  { href: "/", label: "Início", icon: Home },
-  { href: "/treinos", label: "Treinos", icon: Activity },
-  { href: "/games", label: "Jogos", icon: Gamepad },
-  { href: "/sobre", label: "Sobre", icon: User },
-] as const;
-
-const POPOVER_ITEMS: {
+const DOCK_ITEMS: {
   href: string;
   label: string;
   icon?: ComponentType<{ className?: string }>;
 }[] = [
+  { href: "/", label: "Início", icon: Home },
+  { href: "/treinos", label: "Treinos", icon: Activity },
+  { href: "/games", label: "Jogos", icon: Gamepad },
   { href: "/viagens", label: "Viagens" },
   { href: "/fotos", label: "Fotos" },
+  { href: "/sobre", label: "Sobre", icon: User },
 ] as const;
 
 const AUTH_ITEMS: {
@@ -82,16 +79,20 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  const navItems = isAuthenticated ? ADMIN_ITEMS : AUTH_ITEMS;
+
   return (
     <>
       {/* Barra flutuante fixa na base da tela (estilo brrranding.com) */}
       <div className="fixed bottom-4 inset-x-0 z-50 flex justify-center pointer-events-none">
-        <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5">
+        <div
+          className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5 max-w-[calc(100vw-2rem)] overflow-x-auto"
+        >
           {/* Avatar twobanks */}
           <img
             src="/twobanks.webp"
             alt="twobanks"
-            className="w-7 h-7 rounded-full object-cover border border-brand-blue/30"
+            className="w-7 h-7 rounded-full object-cover border border-brand-blue/30 shrink-0"
           />
 
           <div className="h-5 w-px bg-border shrink-0" />
@@ -101,7 +102,7 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
             type="button"
             onClick={scrollToTop}
             aria-label="Voltar ao topo"
-            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors"
+            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors shrink-0"
           >
             <ArrowUp className="size-4" />
           </button>
@@ -117,7 +118,31 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setPopoverOpen(false)}
-                className={`flex items-center justify-center w-8 h-8 rounded-xl transition-colors ${
+                className={`flex items-center justify-center w-8 h-8 rounded-xl transition-colors shrink-0 ${
+                  active
+                    ? "bg-brand-blue/10 text-brand-blue"
+                    : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
+                }`}
+                aria-label={item.label}
+                title={item.label}
+              >
+                {Icon ? <Icon className="size-4" /> : <span className="text-[10px]">{item.label}</span>}
+              </Link>
+            );
+          })}
+
+          <div className="h-5 w-px bg-border shrink-0" />
+
+          {/* Links condicionais de autenticação (diretamente na barra) */}
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setPopoverOpen(false)}
+                className={`flex items-center justify-center w-8 h-8 rounded-xl transition-colors shrink-0 ${
                   active
                     ? "bg-brand-blue/10 text-brand-blue"
                     : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
@@ -132,97 +157,27 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
 
           <div className="h-5 w-px bg-border shrink-0" />
 
-          {/* Botão que abre o popover para cima com as demais seções */}
+          {/* Botão que abre o popover para cima com o alternador de tema */}
           <button
             type="button"
             onClick={() => setPopoverOpen((prev) => !prev)}
             aria-expanded={popoverOpen}
             aria-haspopup="true"
-            aria-label="Mais seções"
-            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors group"
+            aria-label="Mais opções"
+            className="flex items-center justify-center w-8 h-8 rounded-xl text-subtle-foreground hover:bg-surface-2 hover:text-foreground transition-colors group shrink-0"
           >
             <Gamepad className="size-4" />
           </button>
         </div>
       </div>
 
-      {/* Popover / menu expansível abrindo para cima */}
+      {/* Popover / menu expansível abrindo para cima (apenas alternador de tema) */}
       {popoverOpen && (
         <div
           ref={popoverRef}
           className="fixed bottom-[calc(100%+1rem)] inset-x-0 z-50 flex justify-center pointer-events-none mb-2"
         >
-          <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5">
-            {POPOVER_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setPopoverOpen(false)}
-                  className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
-                    active
-                      ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
-                      : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
-                  }`}
-                  aria-label={item.label}
-                  title={item.label}
-                >
-                  {Icon ? <Icon className="size-4" /> : <span className="text-sm font-medium">{item.label}</span>}
-                </Link>
-              );
-            })}
-            {isAuthenticated ? (
-              <>
-                <div className="h-5 w-px bg-border shrink-0" />
-                {ADMIN_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setPopoverOpen(false)}
-                      className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
-                        active
-                          ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
-                          : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
-                      }`}
-                      aria-label={item.label}
-                      title={item.label}
-                    >
-                      <Icon className="size-4" />
-                    </Link>
-                  );
-                })}
-              </>
-            ) : (
-              <>
-                <div className="h-5 w-px bg-border shrink-0" />
-                {AUTH_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setPopoverOpen(false)}
-                      className={`flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
-                        active
-                          ? "bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
-                          : "text-subtle-foreground hover:bg-surface-2 hover:text-foreground"
-                      }`}
-                      aria-label={item.label}
-                      title={item.label}
-                    >
-                      <Icon className="size-4" />
-                    </Link>
-                  );
-                })}
-              </>
-            )}
-            <div className="h-5 w-px bg-border shrink-0" />
+          <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-2.5 py-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setPopoverOpen(false)}
