@@ -952,14 +952,16 @@ function GearTabsSection({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="text-right hidden sm:block">
-                    <p className="text-sm font-bold tabular-nums text-foreground">
-                      {formatDistanceKm(item.distanceKm)}
-                    </p>
-                    <p className="text-[10px] text-subtle-foreground">
-                      km acumulados
-                    </p>
-                  </div>
+                  {item.category !== "watch" && (
+                    <div className="text-right hidden sm:block">
+                      <p className="text-sm font-bold tabular-nums text-foreground">
+                        {formatDistanceKm(item.distanceKm)}
+                      </p>
+                      <p className="text-[10px] text-subtle-foreground">
+                        km acumulados
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             );
