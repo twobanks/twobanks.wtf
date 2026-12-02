@@ -284,7 +284,7 @@ export function RecurringExpenseDrawer({
               name="active"
               control={form.control}
               render={({ field }: { field: any }) => {
-                const { value, ...fieldProps } = field
+                const { value: _, ...fieldProps } = field
                 return (
                   <>
                     <label className="md:col-span-2 flex items-center gap-2 text-sm text-foreground">

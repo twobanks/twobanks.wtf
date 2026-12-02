@@ -1,96 +1,116 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import Image from "next/image";
-import { Plus, Trash2, Image as ImageIcon } from "lucide-react";
-import { DrawerShell } from "@/components/Drawers/drawer-shell";
-import { createPhoto, deletePhoto } from "@/actions/fotos";
-import { useRouter } from "next/navigation";
+import { useState } from "react"
+import Image from "next/image"
+import { Plus, Trash2, Image as ImageIcon } from "lucide-react"
+import { DrawerShell } from "@/components/Drawers/drawer-shell"
+import { createPhoto, deletePhoto } from "@/actions/fotos"
+import { useRouter } from "next/navigation"
+import { useForm, useWatch } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+
+import { FieldLabel, FieldError } from "@/components/ui/field"
+import { Controller } from "react-hook-form"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { drawerFieldClass } from "@/components/Drawers/drawer-shell"
+import { photoSchema } from "@/lib/validations/cms"
 
 export interface PhotoItem {
-  id: string;
-  title: string;
-  description?: string;
-  imageUrl: string;
-  width: number;
-  height: number;
-  capturedAt: string;
-  camera: { model: string };
-  location: { name: string; region: string };
-  key: string;
-  size: number;
-  uploadedAt: string;
-  displayDestinations: "fotos" | "viagens" | "both";
-  tripSlug?: string | null;
-  tripDaySlug?: string | null;
+  id: string
+  title: string
+  description?: string
+  imageUrl: string
+  width: number
+  height: number
+  capturedAt: string
+  camera: { model: string }
+  location: { name: string; region: string }
+  key: string
+  size: number
+  uploadedAt: string
+  displayDestinations: "fotos" | "viagens" | "both"
+  tripSlug?: string | null
+  tripDaySlug?: string | null
 }
 
 interface FotosDrawerProps {
-  open: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
+  open: boolean
+  onClose: () => void
+  onSuccess: () => void
 }
 
 function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    file: null as File | null,
-    title: "",
-    description: "",
-    capturedAt: "",
-    displayDestinations: "fotos" as "fotos" | "viagens" | "both",
-    tripSlug: "",
-    tripDaySlug: "",
-  });
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [capturedAt, setCapturedAt] = useState("")
+
+  const form = useForm<z.infer<typeof photoSchema>>({
+    resolver: zodResolver(photoSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      displayDestinations: "fotos",
+      tripSlug: "",
+      tripDaySlug: "",
+    },
+  })
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setForm((prev) => ({ ...prev, file }));
-    if (file) {
-      setForm((prev) => ({
-        ...prev,
-        title: file.name.replace(/\.[^/.]+$/, ""),
-      }));
+    const selectedFile = e.target.files?.[0] ?? null
+    setFile(selectedFile)
+    if (selectedFile) {
+      form.setValue(
+        "title",
+        selectedFile.name.replace(/\.[^/.]+$/, ""),
+        { shouldValidate: true },
+      )
     }
-  };
+  }
 
-  const handleSubmit = async (formData: FormData) => {
-    const file = formData.get("file") as File | null;
-    const title = formData.get("title") as string;
-    const displayDestinations = formData.get("displayDestinations") as
-      | "fotos"
-      | "viagens"
-      | "both";
-    const tripSlug = formData.get("tripSlug") as string;
-    const tripDaySlug = formData.get("tripDaySlug") as string;
+  const onSubmit = async (_formData: FormData) => {
+    const selectedFile = file
+    if (!selectedFile) return
+    if (!(await form.trigger())) return
 
-    if (!file) return;
-
-    setUploading(true);
-    setError(null);
+    setUploading(true)
+    setError(null)
 
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+      const ext = selectedFile.name.split(".").pop()?.toLowerCase() ?? "jpg"
+      const values = form.getValues()
+      const title = values.title
+      const displayDestinations = values.displayDestinations
+      const tripSlug = values.tripSlug
+      const tripDaySlug = values.tripDaySlug
+
       const key = `fotos/${Date.now()}-${title
         .toLowerCase()
         .replace(/\s+/g, "-")
-        .replace(/[^a-z0-9-]/g, "")}.${ext}`;
+        .replace(/[^a-z0-9-]/g, "")}.${ext}`
 
       const presRes = await fetch("/api/fotos/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key, contentType: file.type }),
-      });
-      if (!presRes.ok) throw new Error("Falha ao obter URL de upload");
-      const { uploadUrl } = await presRes.json();
+        body: JSON.stringify({ key, contentType: selectedFile.type }),
+      })
+      if (!presRes.ok) throw new Error("Falha ao obter URL de upload")
+      const { uploadUrl } = await presRes.json()
 
       const putRes = await fetch(uploadUrl, {
         method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-      if (!putRes.ok) throw new Error("Falha ao enviar imagem para o R2");
+        body: selectedFile,
+        headers: { "Content-Type": selectedFile.type },
+      })
+      if (!putRes.ok) throw new Error("Falha ao enviar imagem para o R2")
 
       await createPhoto({
         key,
@@ -101,25 +121,32 @@ function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
         displayDestinations,
         tripSlug: tripSlug || undefined,
         tripDaySlug: tripDaySlug || undefined,
-      });
+      })
 
-      setForm({
-        file: null,
+      form.reset({
         title: "",
         description: "",
-        capturedAt: "",
         displayDestinations: "fotos",
         tripSlug: "",
         tripDaySlug: "",
-      });
-      onSuccess();
-      onClose();
+      })
+      setFile(null)
+      setCapturedAt("")
+      onSuccess()
+      onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao enviar foto");
+      setError(e instanceof Error ? e.message : "Erro ao enviar foto")
     } finally {
-      setUploading(false);
+      setUploading(false)
     }
-  };
+  }
+
+  const displayDestinations = useWatch({
+    control: form.control,
+    name: "displayDestinations",
+  })
+  const showTripFields =
+    displayDestinations === "viagens" || displayDestinations === "both"
 
   return (
     <DrawerShell
@@ -127,7 +154,7 @@ function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
       onClose={onClose}
       title="Nova Fotografia"
       description="Envie uma imagem e defina onde ela será exibida."
-      onSubmit={handleSubmit}
+      onSubmit={onSubmit}
       isSubmitting={uploading}
       submitLabel="Enviar Foto"
       submitLabelLoading="Enviando..."
@@ -140,7 +167,7 @@ function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
       }
     >
       <div className="space-y-2">
-        <label className="text-sm font-medium">Arquivo de imagem</label>
+        <FieldLabel>Arquivo de imagem</FieldLabel>
         <input
           name="file"
           type="file"
@@ -152,110 +179,140 @@ function FotosDrawer({ open, onClose, onSuccess }: FotosDrawerProps) {
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium">Título</label>
-        <input
+        <FieldLabel>Título</FieldLabel>
+        <Controller
           name="title"
-          type="text"
-          defaultValue={form.title}
-          onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-          placeholder="Título da fotografia"
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          required
+          control={form.control}
+          render={({ field }) => (
+            <>
+              <Input
+                {...field}
+                placeholder="Título da fotografia"
+                required
+                className={drawerFieldClass}
+              />
+              <FieldError>{form.getFieldState("title").error?.message}</FieldError>
+            </>
+          )}
         />
       </div>
 
       <div className="md:col-span-2 space-y-2">
-        <label className="text-sm font-medium">Descrição</label>
-        <textarea
+        <FieldLabel>Descrição</FieldLabel>
+        <Controller
           name="description"
-          defaultValue={form.description}
-          onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-          placeholder="Descrição da fotografia..."
-          rows={3}
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          control={form.control}
+          render={({ field }) => (
+            <>
+              <textarea
+                {...field}
+                placeholder="Descrição da fotografia..."
+                rows={3}
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
+              <FieldError>{form.getFieldState("description").error?.message}</FieldError>
+            </>
+          )}
         />
       </div>
 
       <div className="md:col-span-2 space-y-2">
-        <label className="text-sm font-medium">Data da captura</label>
+        <FieldLabel>Data da captura</FieldLabel>
         <input
           name="capturedAt"
           type="date"
-          defaultValue={form.capturedAt}
-          onChange={(e) => setForm((prev) => ({ ...prev, capturedAt: e.target.value }))}
+          defaultValue=""
+          onChange={(e) => setCapturedAt(e.target.value)}
+          value={capturedAt}
           className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
 
       <div className="md:col-span-2 space-y-2">
-        <label className="text-sm font-medium">Exibir em</label>
-        <select
+        <FieldLabel>Exibir em</FieldLabel>
+        <Controller
           name="displayDestinations"
-          defaultValue={form.displayDestinations}
-          onChange={(e) =>
-            setForm((prev) => ({
-              ...prev,
-              displayDestinations: e.target.value as "fotos" | "viagens" | "both",
-            }))
-          }
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <option value="fotos">Apenas /fotos</option>
-          <option value="viagens">Apenas /viagens</option>
-          <option value="both">Ambos (/fotos e /viagens)</option>
-        </select>
+          control={form.control}
+          render={({ field }) => (
+            <>
+              <Select {...field}>
+                <SelectTrigger className={drawerFieldClass}>
+                  <SelectValue placeholder="Selecione o destino" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fotos">Apenas /fotos</SelectItem>
+                  <SelectItem value="viagens">Apenas /viagens</SelectItem>
+                  <SelectItem value="both">Ambos (/fotos e /viagens)</SelectItem>
+                </SelectContent>
+              </Select>
+              <FieldError>{form.getFieldState("displayDestinations").error?.message}</FieldError>
+            </>
+          )}
+        />
       </div>
 
-      {form.displayDestinations === "viagens" || form.displayDestinations === "both" ? (
+      {showTripFields ? (
         <>
           <div className="md:col-span-2 space-y-2">
-            <label className="text-sm font-medium">Slug da Viagem (opcional)</label>
-            <input
+            <FieldLabel>Slug da Viagem (opcional)</FieldLabel>
+            <Controller
               name="tripSlug"
-              type="text"
-              defaultValue={form.tripSlug}
-              onChange={(e) => setForm((prev) => ({ ...prev, tripSlug: e.target.value }))}
-              placeholder="ex: nordiminas-grande-sertao"
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              control={form.control}
+              render={({ field }) => (
+                <>
+                  <Input
+                    {...field}
+                    placeholder="ex: nordiminas-grande-sertao"
+                    className={drawerFieldClass}
+                  />
+                  <FieldError>{form.getFieldState("tripSlug").error?.message}</FieldError>
+                </>
+              )}
             />
           </div>
           <div className="md:col-span-2 space-y-2">
-            <label className="text-sm font-medium">Slug do Dia da Viagem (opcional)</label>
-            <input
+            <FieldLabel>Slug do Dia da Viagem (opcional)</FieldLabel>
+            <Controller
               name="tripDaySlug"
-              type="text"
-              defaultValue={form.tripDaySlug}
-              onChange={(e) => setForm((prev) => ({ ...prev, tripDaySlug: e.target.value }))}
-              placeholder="ex: dia-01"
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              control={form.control}
+              render={({ field }) => (
+                <>
+                  <Input
+                    {...field}
+                    placeholder="ex: dia-01"
+                    className={drawerFieldClass}
+                  />
+                  <FieldError>{form.getFieldState("tripDaySlug").error?.message}</FieldError>
+                </>
+              )}
             />
           </div>
         </>
       ) : null}
     </DrawerShell>
-  );
+  )
 }
 
 export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[] }) {
-  const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos);
-  const [openUpload, setOpenUpload] = useState(false);
-  const router = useRouter();
+  const [photos, setPhotos] = useState<PhotoItem[]>(initialPhotos)
+  const [openUpload, setOpenUpload] = useState(false)
+  const router = useRouter()
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Tem certeza de que deseja excluir esta fotografia?")) return;
+    if (!confirm("Tem certeza de que deseja excluir esta fotografia?")) return
     try {
-      await deletePhoto(id);
-      setPhotos((prev) => prev.filter((p) => p.id !== id));
-      router.refresh();
+      await deletePhoto(id)
+      setPhotos((prev) => prev.filter((p) => p.id !== id))
+      router.refresh()
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Erro ao excluir foto");
+      alert(e instanceof Error ? e.message : "Erro ao excluir foto")
     }
-  };
+  }
 
   const handleUploadSuccess = () => {
-    setOpenUpload(false);
-    router.refresh();
-  };
+    setOpenUpload(false)
+    router.refresh()
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -342,5 +399,5 @@ export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[]
         onSuccess={handleUploadSuccess}
       />
     </div>
-  );
+  )
 }

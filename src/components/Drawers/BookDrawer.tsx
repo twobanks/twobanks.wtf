@@ -1,13 +1,19 @@
 // ==========================================
 // Arquivo: src/components/Drawers/BookDrawer.tsx
 // ==========================================
+
 "use client"
 
 import { saveBook } from "@/actions/books"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { DrawerAlert, DrawerShell, drawerFieldClass } from "@/components/Drawers/drawer-shell"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { FieldLabel, FieldError } from "@/components/ui/field"
+import { Controller, useForm } from "react-hook-form"
 import { useState } from "react"
+import { bookSchema } from "@/lib/validations/cms"
+import type { z } from "zod"
 
 interface BookDrawerProps {
   open: boolean
@@ -20,14 +26,32 @@ export function BookDrawer({ open, onClose, book, onSuccess }: BookDrawerProps) 
   const [alert, setAlert] = useState<DrawerAlert>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (formData: FormData) => {
+  const form = useForm<z.infer<typeof bookSchema>>({
+    resolver: zodResolver(bookSchema),
+    defaultValues: {
+      title: book?.title ?? "",
+      author: book?.author ?? "",
+      status: (book?.status ?? "planning") as z.infer<typeof bookSchema>["status"],
+    },
+  })
+
+  const onSubmit = async (_formData: FormData) => {
+    if (!(await form.trigger())) return
     setIsSubmitting(true)
     try {
+      const values = form.getValues()
+      const formData = new FormData()
+      formData.append("title", values.title)
+      formData.append("author", values.author)
+      formData.append("status", values.status)
       if (book?.id) {
         formData.append("id", book.id)
       }
       await saveBook(formData)
-      setAlert({ type: "success", message: book ? "Livro atualizado com sucesso!" : "Livro cadastrado com sucesso!" })
+      setAlert({
+        type: "success",
+        message: book ? "Livro atualizado com sucesso" : "Livro cadastrado com sucesso",
+      })
       onSuccess?.()
       onClose()
     } catch (_error) {
@@ -43,38 +67,66 @@ export function BookDrawer({ open, onClose, book, onSuccess }: BookDrawerProps) 
       onClose={onClose}
       title={book ? "Editar Livro" : "Novo Livro"}
       description="Preencha os dados da obra literária"
-      onSubmit={handleSubmit}
+      onSubmit={onSubmit}
       isSubmitting={isSubmitting}
       submitLabel="Salvar"
       alert={alert}
       onAlertClose={() => setAlert(null)}
     >
-      <Input
+      <FieldLabel>Título do livro</FieldLabel>
+      <Controller
         name="title"
-        placeholder="Título do Livro"
-        defaultValue={book?.title ?? ""}
-        required
-        autoFocus
-        className={`md:col-span-2 ${drawerFieldClass}`}
+        control={form.control}
+        render={({ field }) => (
+          <>
+            <Input
+              {...field}
+              placeholder="Título do Livro"
+              required
+              autoFocus
+              className={`md:col-span-2 ${drawerFieldClass}`}
+            />
+            <FieldError>{form.getFieldState("title").error?.message}</FieldError>
+          </>
+        )}
       />
-      <Input
+      <FieldLabel>Autor</FieldLabel>
+      <Controller
         name="author"
-        placeholder="Autor"
-        defaultValue={book?.author ?? ""}
-        required
-        className={`md:col-span-2 ${drawerFieldClass}`}
+        control={form.control}
+        render={({ field }) => (
+          <>
+            <Input
+              {...field}
+              placeholder="Autor"
+              required
+              className={`md:col-span-2 ${drawerFieldClass}`}
+            />
+            <FieldError>{form.getFieldState("author").error?.message}</FieldError>
+          </>
+        )}
       />
       <div className="md:col-span-2">
-        <Select name="status" defaultValue={book?.status ?? "planning"}>
-          <SelectTrigger className={`!h-[52px] ${drawerFieldClass}`}>
-            <SelectValue placeholder="Status da Leitura" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="planning">Planejado</SelectItem>
-            <SelectItem value="reading">Lendo</SelectItem>
-            <SelectItem value="completed">Concluído</SelectItem>
-          </SelectContent>
-        </Select>
+        <FieldLabel>Status da leitura</FieldLabel>
+        <Controller
+          name="status"
+          control={form.control}
+          render={({ field }) => (
+            <>
+              <Select {...field} required>
+                <SelectTrigger className={`!h-[52px] ${drawerFieldClass}`}>
+                  <SelectValue placeholder="Status da Leitura" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="planning">Planejado</SelectItem>
+                  <SelectItem value="reading">Lendo</SelectItem>
+                  <SelectItem value="completed">Concluído</SelectItem>
+                </SelectContent>
+              </Select>
+              <FieldError>{form.getFieldState("status").error?.message}</FieldError>
+            </>
+          )}
+        />
       </div>
     </DrawerShell>
   )

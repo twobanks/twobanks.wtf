@@ -7,7 +7,6 @@ import { DataTable } from "@/components/ui/data-table";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
 import { Input } from "@/components/ui/input";
-import { ChevronDown } from "lucide-react";
 import { useDrawer } from "@/contexts/DrawerContext";
 import { useVisibility } from "@/contexts/VisibilityContext";
 import { TableActions } from "./table-actions";
@@ -39,7 +38,7 @@ export function ExpensesDataTable({
   data,
   title,
   emptyTitle,
-  emptyDescription,
+  emptyDescription: _emptyDescription,
   icon,
 }: ExpensesDataTableProps) {
   const { visible } = useVisibility();
@@ -47,7 +46,7 @@ export function ExpensesDataTable({
   const [search, setSearch] = React.useState("");
   const [page, setPage] = React.useState(0);
   const [pageSize, setPageSize] = React.useState(10);
-  let pageCount = 0;
+  const [pageCount, setPageCount] = React.useState(0);
 
   const filteredData = data.filter((item) => {
     if (!search) return true;
@@ -182,9 +181,7 @@ export function ExpensesDataTable({
           columns={columns}
           data={filteredData}
           pageSize={pageSize}
-          onTableReady={(table) => {
-            pageCount = table.getPageCount();
-          }}
+          onTableReady={(table) => setPageCount(table.getPageCount())}
         />
       </div>
 
