@@ -181,7 +181,13 @@ export function ExpensesDataTable({
           columns={columns}
           data={filteredData}
           pageSize={pageSize}
-          onTableReady={(table) => setPageCount(table.getPageCount())}
+          onTableReady={(table) =>
+            setPageCount(
+              typeof table?.getPageCount === "function"
+                ? table.getPageCount()
+                : 0,
+            )
+          }
         />
       </div>
 

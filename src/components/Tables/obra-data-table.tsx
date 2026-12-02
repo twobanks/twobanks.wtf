@@ -162,9 +162,13 @@ export function ObraDataTable({
           columns={columns}
           data={filteredData as any}
           pageSize={pageSize}
-          onTableReady={(table) => {
-            setPageCount(table.getPageCount());
-          }}
+          onTableReady={(table) =>
+            setPageCount(
+              typeof table?.getPageCount === "function"
+                ? table.getPageCount()
+                : 0,
+            )
+          }
         />
       </div>
 

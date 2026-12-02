@@ -52,9 +52,15 @@ function DataTable<TData extends Record<string, unknown>>({
     getPaginationRowModel: createPaginatedRowModel(),
   } as any) as AnyTable
 
-  if (onTableReady) {
+  // Notifica o consumidor que a instância da tabela está pronta.
+  // Executado em useEffect para garantir que a instância `table` esteja
+  // completamente inicializada (TanStack Table v9).
+  React.useEffect(() => {
+    if (!onTableReady) return
+
     onTableReady(table)
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div data-slot="data-table" className={cn(className)}>
