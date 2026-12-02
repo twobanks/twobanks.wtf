@@ -116,3 +116,12 @@ export default function MinhaListagem() {
 - **Nenhum código de aplicação foi alterado nesta issue** — apenas instalação de dependência, componentes Data Table e documentação de mapeamento/plano. A migração das tabelas de aplicação ocorre nas fases acima, em issues subsequentes.
 - `@tanstack/react-table` v9 adiciona cerca de 8–12 kB (gzip) ao bundle.
 - O `table.tsx` existente foi mantido como componente base simples para compatibilidade com usos atuais no código.
+
+## 7. Alinhamento com issues do GitHub (pós-#390)
+
+Este plano foi derivado em issues acionáveis no GitHub:
+
+- #394 — `feat(tabelas): migrar tabelas de carteira para DataTable (TanStack)` — `src/app/admin/carteira/page.tsx` + sub-rotas
+- #395 — `feat(tabelas): migrar tabelas customizadas em src/components/Tables para DataTable` — `src/components/Tables/*`
+
+Os arquivos deste documento permanecem como referência de mapeamento; a execução ocorre nas issues listadas acima.

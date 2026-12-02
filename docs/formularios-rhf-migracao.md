@@ -135,3 +135,13 @@ export default function MeuFormulario() {
 - `zod` v4 é suportado pelo `@hookform/resolvers/zod` (peerDependency: `zod ^3.25.0 || ^4.0.0`).
 - `@radix-ui/react-field` não está disponível (o projeto usa `@base-ui/react`); o `Field` foi implementado com elementos HTML nativos + `Controller`/`useFormContext` do `react-hook-form`.
 
+## 7. Alinhamento com issues do GitHub (pós-#390)
+
+Este plano foi derivado em issues acionáveis no GitHub:
+
+- #391 — `feat(formularios): migrar login para RHF + Zod + Field (piloto)` — `src/app/(auth)/login/page.tsx`
+- #392 — `feat(formularios): migrar formulários de carteira para RHF + Zod + Field` — `src/app/admin/carteira/*/page.tsx`
+- #393 — `feat(formularios): migrar client components (livros/blog/fotos) para RHF + Zod + Field` — `BooksClient.tsx`, `BlogClient.tsx`, `FotosAdminClient.tsx`
+
+Os arquivos deste documento permanecem como referência de mapeamento; a execução ocorre nas issues listadas acima.
+

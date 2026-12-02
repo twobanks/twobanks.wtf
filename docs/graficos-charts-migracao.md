@@ -98,3 +98,12 @@ Blocks são layouts completos de referência do shadcn/ui que podem ser copiados
 - `recharts` 3.8.0 já está instalado e é compatível com React 19 / Next.js 16.
 - Nenhuma nova dependência de runtime foi adicionada.
 - O `chart.tsx` custom já cobre boa parte da API oficial do shadcn/ui; a principal diferença em relação à versão oficial pode estar na estrutura de exportação e props, sem impacto nos gráficos em funcionamento.
+
+## 6. Alinhamento com issues do GitHub (pós-#390)
+
+Este plano foi derivado em issues acionáveis no GitHub:
+
+- #396 — `feat(charts): adotar componente Chart (recharts) nos gráficos existentes` — `ActivityChart.tsx`, `MonthlyCashFlowChart.tsx`, `HeartRateDistribution.tsx`, `PaceDistribution.tsx`
+- #397 — `feat(layout): adotar Blocks oficiais (Dashboard/Sign-in) em /admin/carteira e /login` — `src/app/(auth)/login/page.tsx`, `src/app/admin/carteira/page.tsx`
+
+Os arquivos deste documento permanecem como referência de mapeamento; a execução ocorre nas issues listadas acima.
