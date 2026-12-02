@@ -2,17 +2,36 @@
 
 import { LogoTwoBanks } from "@/components/twobanks";
 import { signIn } from "next-auth/react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useState } from "react";
 
+import { FieldLabel, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Controller } from "react-hook-form";
+
+import { loginSchema, otpSchema } from "@/lib/validations/login";
+
 export default function LoginPage() {
-  const [identifier, setIdentifier] = useState("");
+  const emailForm = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { identifier: "" },
+  });
+
+  const otpForm = useForm<z.infer<typeof otpSchema>>({
+    resolver: zodResolver(otpSchema),
+    defaultValues: { otp: "" },
+  });
+
   const [step, setStep] = useState<"email" | "otp">("email");
-  const [otp, setOtp] = useState("");
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSendCode = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const identifier = emailForm.watch("identifier");
+  const otpValue = otpForm.watch("otp");
+
+  const handleSendCode = async () => {
     const email = identifier.trim();
     if (!email) return;
 
@@ -40,7 +59,6 @@ export default function LoginPage() {
     }
   };
 
-  // Função isolada de submissão para poder ser chamada automaticamente ou via clique
   const executeSignIn = async (code: string) => {
     if (isLoading) return;
 
@@ -62,16 +80,13 @@ export default function LoginPage() {
     }
   };
 
-  // Submissão manual (caso o usuário aperte o botão "Verificar" ou "Enter")
-  const handleVerifyOtp = async (event: React.FormEvent) => {
-    event.preventDefault();
-    await executeSignIn(otp);
+  const handleVerifyOtp = async () => {
+    await executeSignIn(otpValue);
   };
 
-  // Lida com a digitação e dispara o login automático ao atingir 6 dígitos
   const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newOtp = e.target.value.replace(/\D/g, "").slice(0, 6);
-    setOtp(newOtp);
+    otpForm.setValue("otp", newOtp, { shouldValidate: true });
 
     if (newOtp.length === 6) {
       executeSignIn(newOtp);
@@ -80,7 +95,7 @@ export default function LoginPage() {
 
   const resetToEmailStep = () => {
     setStep("email");
-    setOtp("");
+    otpForm.reset({ otp: "" });
     setMessage("");
   };
 
@@ -119,19 +134,26 @@ export default function LoginPage() {
                 Insira seu email para continuar
               </p>
 
-              <form onSubmit={handleSendCode} className="w-full space-y-5">
-                <div className="w-full">
-                  <input
-                    type="email"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="hi@company.com"
-                    required
-                    autoFocus
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3.5 text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-all text-base sm:text-sm text-center"
-                  />
-                </div>
-
+              <form onSubmit={emailForm.handleSubmit(() => handleSendCode())} className="w-full space-y-5">
+                <Controller
+                  name="identifier"
+                  control={emailForm.control}
+                  render={({ field }) => (
+                    <>
+                      <FieldLabel {...field}>E-mail</FieldLabel>
+                      <Input
+                        {...field}
+                        type="email"
+                        placeholder="hi@company.com"
+                        autoFocus
+                        className="w-full bg-background border border-border rounded-xl px-4 py-3.5 text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-all text-base sm:text-sm text-center"
+                      />
+                      <FieldError>
+                        {emailForm.getFieldState("identifier").error?.message}
+                      </FieldError>
+                    </>
+                  )}
+                />
                 <button
                   type="submit"
                   disabled={isLoading}
@@ -157,11 +179,11 @@ export default function LoginPage() {
                 <span className="font-medium text-foreground">{identifier}</span>
               </p>
 
-              <form onSubmit={handleVerifyOtp} className="w-full flex flex-col items-center">
+              <form onSubmit={otpForm.handleSubmit(() => handleVerifyOtp())} className="w-full flex flex-col items-center">
                 <div className="relative flex justify-between gap-2 w-full mb-8">
                   {[0, 1, 2, 3, 4, 5].map((index) => {
-                    const isActive = otp.length === index;
-                    const isFilled = otp.length > index;
+                    const isActive = otpValue.length === index;
+                    const isFilled = otpValue.length > index;
                     return (
                       <div
                         key={index}
@@ -171,25 +193,34 @@ export default function LoginPage() {
                           ${isLoading ? 'opacity-50' : 'opacity-100'}
                         `}
                       >
-                        {otp[index] || ""}
+                        {otpValue[index] || ""}
                       </div>
                     );
                   })}
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={otp}
-                    onChange={handleOtpChange}
-                    disabled={isLoading}
-                    className="absolute inset-0 opacity-0 w-full h-full cursor-text disabled:cursor-not-allowed"
-                    autoFocus
-                    required
+                  <Controller
+                    name="otp"
+                    control={otpForm.control}
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          handleOtpChange(e as React.ChangeEvent<HTMLInputElement>);
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        disabled={isLoading}
+                        className="absolute inset-0 opacity-0 w-full h-full cursor-text disabled:cursor-not-allowed"
+                        autoFocus
+                        required
+                      />
+                    )}
                   />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isLoading || otp.length !== 6}
+                  disabled={isLoading || otpValue.length !== 6}
                   className="w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed font-medium py-3.5 rounded-xl text-sm transition-colors"
                 >
                   {isLoading ? "Verificando..." : "Verificar"}
