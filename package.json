@@ -37,6 +37,7 @@
     "react-day-picker": "^10.0.1",
     "react-dom": "^19.3.0",
     "react-markdown": "^10.1.0",
+    "react-resizable-panels": "^4.27.0",
     "recharts": "3.8.0",
     "resend": "^6.20.0",
     "tailwind-merge": "^3.6.0",
