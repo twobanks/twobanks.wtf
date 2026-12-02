@@ -1,0 +1,116 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+"use client"
+
+import * as React from "react"
+import {
+  createCoreRowModel,
+  createSortedRowModel,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+} from "@tanstack/table-core"
+import { useTable, flexRender } from "@tanstack/react-table"
+
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { ChevronDown } from "lucide-react"
+
+type AnyTable = ReturnType<typeof useTable>
+
+interface DataTableProps<TData extends Record<string, unknown>> {
+  columns: any[]
+  data: TData[]
+  initialState?: any
+  pageSize?: number
+  className?: string
+}
+
+function DataTable<TData extends Record<string, unknown>>({
+  columns,
+  data,
+  initialState,
+  pageSize = 10,
+  className,
+}: DataTableProps<TData>) {
+  const table = useTable({
+    columns,
+    data,
+    initialState,
+    pageSize,
+    getCoreRowModel: createCoreRowModel(),
+    getSortedRowModel: createSortedRowModel(),
+    getFilteredRowModel: createFilteredRowModel(),
+    getPaginationRowModel: createPaginatedRowModel(),
+  } as any) as AnyTable
+
+  return (
+    <div data-slot="data-table" className={cn(className)}>
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => {
+                const h = header as any
+                return (
+                  <TableHead key={header.id} {...h.getHeaderProps()}>
+                    {h.isPlaceholder ? null : (
+                      <div className="flex items-center gap-1">
+                        <span>{flexRender(
+                          h.column.columnDef.header,
+                          h.getContext()
+                        )}</span>
+                        {h.getCanSort() ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="ml-auto h-6 w-6 p-0 text-muted-foreground"
+                            onClick={h.getToggleSortingHandler()}
+                            disabled={h.getIsSorted() === "pending"}
+                          >
+                            <ChevronDown className="h-3 w-3 shrink-0" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    )}
+                  </TableHead>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => {
+            const r = row as any
+            return (
+              <TableRow
+                key={r.id}
+                data-state={r.getIsSelected() ? "selected" : undefined}
+              >
+                {r.getVisibleCells().map((cell: any) => {
+                  const c = cell as any
+                  return (
+                    <TableCell
+                      key={c.id}
+                      {...c.getCellProps()}
+                    >
+                      {flexRender(c.column.columnDef.cell, c.getContext())}
+                    </TableCell>
+                  )
+                })}
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
+export { DataTable }
