@@ -188,7 +188,7 @@ export function MonthlyStreakWidget({ workouts }: MonthlyStreakWidgetProps) {
       </div>
 
       {/* Grade do calendário compacta */}
-      <div className="px-4 py-3">
+      <div className="px-4 py-2">
         <div className="grid grid-cols-7 text-[9px] uppercase font-semibold text-subtle-foreground mb-1">
           {WEEKDAY_LABELS.map((label, idx) => (
             <div key={`weekday-${idx}`} className="text-center">
@@ -199,7 +199,7 @@ export function MonthlyStreakWidget({ workouts }: MonthlyStreakWidgetProps) {
         <div className="grid grid-cols-7 gap-0.5">
           {/* Dias vazios antes do dia 1 */}
           {[...Array(firstDayMondayIndex)].map((_, idx) => (
-            <div key={`empty-${idx}`} className="aspect-[1]" />
+            <div key={`empty-${idx}`} className="h-7 sm:h-8" />
           ))}
           {/* Dias do mês */}
           {[...Array(daysInMonth)].map((_, i) => {
@@ -221,7 +221,7 @@ export function MonthlyStreakWidget({ workouts }: MonthlyStreakWidgetProps) {
                   : String(day)}
                 onMouseEnter={() => setHoverDay(hasWorkout ? dayKey : null)}
                 onMouseLeave={() => setHoverDay(null)}
-                className={`relative aspect-[1] rounded-md flex items-center justify-center text-[9px] font-medium transition-all duration-100 ${
+                className={`relative h-7 sm:h-8 rounded-md flex items-center justify-center text-[9px] font-medium transition-all duration-100 ${
                   hasWorkout
                     ? "bg-brand-blue text-white"
                     : isToday
