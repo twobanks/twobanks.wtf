@@ -25,6 +25,7 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cn": "^0.5.2",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.31.0",
     "mapbox-gl": "^3.28.1",
