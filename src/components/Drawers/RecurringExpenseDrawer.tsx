@@ -25,7 +25,6 @@ import { useState } from "react"
 import { useDrawer } from "@/contexts/DrawerContext"
 import type { RecurringExpenseDrawerProps } from "@/utils/types"
 import { recorrenteSchema } from "@/lib/validations/carteira"
-import type { z } from "zod"
 
 export function RecurringExpenseDrawer({
   categories,
