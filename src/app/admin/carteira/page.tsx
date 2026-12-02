@@ -25,6 +25,12 @@ import { and, eq, gte, lte } from "drizzle-orm";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BanknoteArrowUp, BanknoteArrowDown } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import {
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Carteira",
@@ -184,6 +190,19 @@ export default async function CarteiraPage({
     <>
       <DrawerInitializer drawerOpen={open} />
       <div className="space-y-6">
+        <Card className="border-border rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-xl font-semibold text-foreground">
+                Carteira
+              </CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                Dashboard financeiro – {`${faturaMesNum}/${faturaAno}`}
+              </CardDescription>
+            </div>
+          </CardHeader>
+        </Card>
+
         <SummaryCards
           _mes={`${faturaMesNum}/${faturaAno}`}
           totalReceitas={totalReceitas}
@@ -195,8 +214,11 @@ export default async function CarteiraPage({
           saldoVariacao={saldoVariacao}
         />
         
-        <Tabs defaultValue="all" className="flex flex-col w-full space-y-5">
-          <Card className="flex flex-row items-center p-2.5 justify-between flex-wrap gap-4 bg-background/40 border-border rounded-2xl shadow-sm">
+        <Separator className="my-2" />
+
+        <Tabs defaultValue="all" className="flex flex-col w-full space-y-6">
+          <Card className="border-border rounded-2xl shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between">
             <TabsList className="flex-wrap bg-card/40 p-1 rounded-xl">
               <TabsTrigger 
                 value="all" 
@@ -233,6 +255,7 @@ export default async function CarteiraPage({
               <TransferDrawer accounts={accounts} />
               <MonthYearPicker ano={faturaAno} mes={faturaMesNum} />
             </div>
+            </CardHeader>
           </Card>
 
           <TabsContent value="all" className="space-y-6 mt-0">

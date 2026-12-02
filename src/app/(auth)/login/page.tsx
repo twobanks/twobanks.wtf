@@ -7,9 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useState } from "react";
 
+import { Separator } from "@/components/ui/separator";
 import { FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Controller } from "react-hook-form";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { loginSchema, otpSchema } from "@/lib/validations/login";
 
@@ -117,22 +119,25 @@ export default function LoginPage() {
       </div>
 
       <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 relative overflow-y-auto">
-        <div className="w-full max-w-[420px] bg-card border border-border/60 rounded-2xl p-8 sm:p-10 shadow-sm flex flex-col items-center">
-          {step === "email" ? (
-            <div className="flex flex-col items-center text-center w-full">
-              <div className="w-12 h-12 mb-6 rounded-full bg-surface-1 flex items-center justify-center border border-border">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
-                  <path d="M4 7.00005L10.2 11.65C11.2667 12.45 12.7333 12.45 13.8 11.65L20 7" />
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                </svg>
-              </div>
-              
-              <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
-                Acesse sua conta
-              </h2>
-              <p className="text-sm text-subtle-foreground mb-8">
-                Insira seu email para continuar
-              </p>
+        <Card className="w-full max-w-[420px] bg-card border border-border/60 rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-col items-center text-center space-y-1">
+            <CardTitle className="text-xl md:text-2xl font-semibold text-foreground">
+              Acesse sua conta
+            </CardTitle>
+            <CardDescription className="text-sm text-subtle-foreground">
+              Insira seu email para continuar
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="py-0">
+            {step === "email" ? (
+              <div className="flex flex-col items-center text-center w-full space-y-5">
+                <div className="w-12 h-12 mb-6 rounded-full bg-surface-1 flex items-center justify-center border border-border">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
+                    <path d="M4 7.00005L10.2 11.65C11.2667 12.45 12.7333 12.45 13.8 11.65L20 7" />
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                  </svg>
+                </div>
 
               <form onSubmit={emailForm.handleSubmit(() => handleSendCode())} className="w-full space-y-5">
                 <Controller
@@ -168,9 +173,12 @@ export default function LoginPage() {
                   {message}
                 </div>
               )}
+              {message && (
+                <div className="text-sm text-destructive mt-6">{message}</div>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col items-center text-center w-full">
+            <div className="flex flex-col items-center text-center w-full space-y-5">
               <h2 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
                 Por favor, verifique seu email
               </h2>
@@ -233,7 +241,9 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <div className="mt-8 text-sm text-subtle-foreground">
+              <Separator className="w-full my-6" />
+
+              <div className="mt-4 text-sm text-subtle-foreground">
                 Não recebeu o email?{" "}
                 <button
                   type="button"
@@ -246,7 +256,14 @@ export default function LoginPage() {
               </div>
             </div>
           )}
-        </div>
+          </CardContent>
+
+          <CardFooter className="pt-6 border-t border-border/60">
+            <p className="text-sm text-muted-foreground text-center">
+              {/* Rodapé reservado para links de cadastro/recuperação futuros */}
+            </p>
+          </CardFooter>
+        </Card>
       </div>
     </div>
   );
