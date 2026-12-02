@@ -522,16 +522,21 @@ export function AtividadesView({
             })}
           </nav>
 
-          {/* Filtros unificados no mesmo container */}
-          <div className="flex items-center justify-end">
-            <UnifiedFiltersBar
-              modality={modality}
-              onModalityChange={handleModalityChange}
-              showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
-              years={availableYears}
-              selectedYear={selectedYear}
-              onYearChange={handleYearChange}
-            />
+          {/* Título da página + filtros unificados na mesma linha (justify-between) */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full sm:w-auto">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              Treinos
+            </h1>
+            <div className="flex items-center justify-end">
+              <UnifiedFiltersBar
+                modality={modality}
+                onModalityChange={handleModalityChange}
+                showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
+                years={availableYears}
+                selectedYear={selectedYear}
+                onYearChange={handleYearChange}
+              />
+            </div>
           </div>
         </div>
       </div>
