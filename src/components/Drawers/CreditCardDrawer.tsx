@@ -2,9 +2,11 @@
 // Arquivo: src/components/Drawers/CreditCardDrawer.tsx (Corrigido)
 // ==========================================
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client"
 
 import { createCreditCard, updateCreditCard } from "@/actions/creditCards"
+import { zodResolver } from "@hookform/resolvers/zod"
 import {
   DrawerAlert,
   drawerFieldClass,
@@ -18,10 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { FieldLabel, FieldError } from "@/components/ui/field"
 import { useDrawer } from "@/contexts/DrawerContext"
-import type { CreditCardDrawerProps } from "@/utils/types"
+import { CreditCardDrawerProps } from "@/utils/types"
 import { Pencil, Plus } from "lucide-react"
+import { Controller, useForm } from "react-hook-form"
 import { useState } from "react"
+import { cartaoSchema } from "@/lib/validations/carteira"
+import type { z } from "zod"
 
 export function CreditCardDrawer({ creditCard, onSuccess }: CreditCardDrawerProps) {
   const { activeDrawer, closeDrawer } = useDrawer()
@@ -29,7 +35,15 @@ export function CreditCardDrawer({ creditCard, onSuccess }: CreditCardDrawerProp
   const [alert, setAlert] = useState<DrawerAlert>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Se for o drawer global de "Adicionar Novo Cartão" ou o estado local de edição
+  const form = useForm<z.infer<typeof cartaoSchema>>({
+    resolver: zodResolver(cartaoSchema),
+    defaultValues: {
+      name: creditCard?.name ?? "",
+      brand: creditCard?.brand ?? "",
+      lastFourDigits: creditCard?.lastFourDigits ?? "",
+    },
+  })
+
   const isGlobalOpen = !creditCard && activeDrawer === "creditCard"
   const isOpen = isOpenLocal || isGlobalOpen
 
@@ -39,15 +53,22 @@ export function CreditCardDrawer({ creditCard, onSuccess }: CreditCardDrawerProp
   }
 
   const handleSubmit = async (formData: FormData) => {
+    const isValid = await form.trigger()
+    if (!isValid) return
+
     setIsSubmitting(true)
     try {
+      const values = form.getValues()
+      formData.append("name", values.name)
+      formData.append("brand", values.brand ?? "")
+      formData.append("lastFourDigits", values.lastFourDigits ?? "")
       if (creditCard) {
         formData.append("id", String(creditCard.id))
         await updateCreditCard(formData)
       } else {
         await createCreditCard(formData)
       }
-      
+
       handleClose()
       setAlert({
         type: "success",
@@ -64,7 +85,6 @@ export function CreditCardDrawer({ creditCard, onSuccess }: CreditCardDrawerProp
     }
   }
 
-  // Renderiza um botão de gatilho dependendo se é Edição ou Criação
   const triggerButton = creditCard ? (
     <button
       onClick={() => setIsOpenLocal(true)}
@@ -97,36 +117,67 @@ export function CreditCardDrawer({ creditCard, onSuccess }: CreditCardDrawerProp
       onAlertClose={() => setAlert(null)}
       trigger={triggerButton}
     >
-      <Input
+      <FieldLabel>Nome do cartão</FieldLabel>
+      <Controller
         name="name"
-        placeholder="Nome do cartão (ex: Nubank, XP)"
-        defaultValue={creditCard?.name}
-        required
-        className={`md:col-span-2 ${drawerFieldClass}`} 
+        control={form.control}
+        render={({ field }) => (
+          <>
+            <Input
+              {...field}
+              placeholder="Nome do cartão (ex: Nubank, XP)"
+              required
+              className={`md:col-span-2 ${drawerFieldClass}`}
+            />
+            <FieldError>{form.getFieldState("name").error?.message}</FieldError>
+          </>
+        )}
       />
-      
+
       <div className="md:col-span-2">
-        <Select name="brand" defaultValue={creditCard?.brand ?? ""}>
-          <SelectTrigger className={`!h-[52px] ${drawerFieldClass}`}>
-            <SelectValue placeholder="Selecione a bandeira" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Mastercard">Mastercard</SelectItem>
-            <SelectItem value="Visa">Visa</SelectItem>
-            <SelectItem value="Alelo">Alelo</SelectItem>
-            <SelectItem value="Caju">Caju</SelectItem>
-          </SelectContent>
-        </Select>
+        <FieldLabel>Bandeira</FieldLabel>
+        <Controller
+          name="brand"
+          control={form.control}
+          render={({ field }) => (
+            <>
+              <Select
+                {...field}
+                defaultValue=""
+              >
+                <SelectTrigger className={`!h-[52px] ${drawerFieldClass}`}>
+                  <SelectValue placeholder="Selecione a bandeira" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Mastercard">Mastercard</SelectItem>
+                  <SelectItem value="Visa">Visa</SelectItem>
+                  <SelectItem value="Alelo">Alelo</SelectItem>
+                  <SelectItem value="Caju">Caju</SelectItem>
+                </SelectContent>
+              </Select>
+              <FieldError>{form.getFieldState("brand").error?.message}</FieldError>
+            </>
+          )}
+        />
       </div>
 
-      <Input
+      <FieldLabel>Últimos dígitos</FieldLabel>
+      <Controller
         name="lastFourDigits"
-        placeholder="4 últimos números (ex: 1234)"
-        maxLength={4}
-        pattern="\d{4}"
-        title="Apenas os 4 últimos dígitos numéricos"
-        defaultValue={creditCard?.lastFourDigits ?? ""} 
-        className={`md:col-span-2 ${drawerFieldClass}`}
+        control={form.control}
+        render={({ field }) => (
+          <>
+            <Input
+              {...field}
+              placeholder="4 últimos números (ex: 1234)"
+              maxLength={4}
+              pattern="\\d{4}"
+              title="Apenas os 4 últimos dígitos numéricos"
+              className={`md:col-span-2 ${drawerFieldClass}`}
+            />
+            <FieldError>{form.getFieldState("lastFourDigits").error?.message}</FieldError>
+          </>
+        )}
       />
     </DrawerShell>
   )
