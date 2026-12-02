@@ -809,15 +809,6 @@ export function AtividadesView({
         {/* TAB EQUIPAMENTOS */}
         {activeSection === "equipamentos" && (
           <section className="space-y-5 scroll-mt-48">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">
-                Equipamentos
-              </h2>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-2 text-subtle-foreground tabular-nums">
-                {gearItems.length}
-              </span>
-            </div>
-
             <div className="w-full">
               <GearTabsSection
                 activeGear={activeGear}
@@ -908,43 +899,37 @@ function GearTabsSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
-          Equipamentos
-        </h3>
-        <div className="inline-flex items-center p-1 rounded-lg bg-surface-1 border border-border">
-          <button
-            type="button"
-            onClick={() => setGearTab("active")}
-            aria-pressed={gearTab === "active"}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-              gearTab === "active"
-                ? "bg-surface-2 text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            ATIVO ({activeGear.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setGearTab("retired")}
-            aria-pressed={gearTab === "retired"}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-              gearTab === "retired"
-                ? "bg-surface-2 text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            APOSENTADO ({retiredGear.length})
-          </button>
-        </div>
+      <div className="inline-flex items-center p-1 rounded-lg bg-surface-1 border border-border">
+        <button
+          type="button"
+          onClick={() => setGearTab("active")}
+          aria-pressed={gearTab === "active"}
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+            gearTab === "active"
+              ? "bg-surface-2 text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          ATIVO ({activeGear.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setGearTab("retired")}
+          aria-pressed={gearTab === "retired"}
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+            gearTab === "retired"
+              ? "bg-surface-2 text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          APOSENTADO ({retiredGear.length})
+        </button>
       </div>
 
       {currentGear.length === 0 ? (
         <p className="text-xs text-subtle-foreground text-center py-4">
-          Nenhum equipamento {
-            gearTab === "active" ? "ativo" : "aposentado"
-          } cadastrado.
+          Nenhum equipamento{" "}
+          {gearTab === "active" ? "ativo" : "aposentado"} cadastrado.
         </p>
       ) : (
         <div className="divide-y divide-border rounded-xl border bg-card">
