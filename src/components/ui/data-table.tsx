@@ -30,6 +30,7 @@ interface DataTableProps<TData extends Record<string, unknown>> {
   initialState?: any
   pageSize?: number
   className?: string
+  onTableReady?: (table: AnyTable) => void
 }
 
 function DataTable<TData extends Record<string, unknown>>({
@@ -38,6 +39,7 @@ function DataTable<TData extends Record<string, unknown>>({
   initialState,
   pageSize = 10,
   className,
+  onTableReady,
 }: DataTableProps<TData>) {
   const table = useTable({
     columns,
@@ -49,6 +51,10 @@ function DataTable<TData extends Record<string, unknown>>({
     getFilteredRowModel: createFilteredRowModel(),
     getPaginationRowModel: createPaginatedRowModel(),
   } as any) as AnyTable
+
+  if (onTableReady) {
+    onTableReady(table)
+  }
 
   return (
     <div data-slot="data-table" className={cn(className)}>

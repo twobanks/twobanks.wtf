@@ -6,9 +6,8 @@ import { TransferDrawer } from "@/components/Drawers/TransferDrawer";
 import { MonthYearPicker } from "@/components/month-year-picker";
 import { SummaryCards } from "@/components/SummaryCards";
 import { CreditCardsSection } from "@/components/Tables/credit-cards-section";
-import { ExpensesTable } from "@/components/Tables/expenses-table";
-import { ObraTransactionsTable } from "@/components/Tables/obra-transactions-table";
-import { TransactionsTable } from "@/components/Tables/transactions-table";
+import { TransactionsDataTable } from "@/components/Tables/transactions-data-table";
+import { ObraDataTable } from "@/components/Tables/obra-data-table";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/db";
@@ -24,6 +23,7 @@ import { ensureRecurringExpensesGenerated } from "@/services/recurringService";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { BanknoteArrowUp, BanknoteArrowDown } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Carteira",
@@ -239,7 +239,14 @@ export default async function CarteiraPage({
               <section className="space-y-3 min-w-0">
                 <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
                   <div className="p-0 sm:p-2">
-                    <TransactionsTable transactions={receitasDoMes} />
+                    <TransactionsDataTable
+                      data={receitasDoMes}
+                      title="Receitas do Mês"
+                      type="income"
+                      emptyTitle="Nenhuma receita registrada neste período."
+                      _emptyDescription="Comece adicionando sua primeira receita."
+                      icon={<BanknoteArrowUp />}
+                    />
                   </div>
                 </Card>
               </section>
@@ -247,7 +254,14 @@ export default async function CarteiraPage({
               <section className="space-y-3 min-w-0">
                 <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
                   <div className="p-0 sm:p-2">
-                    <ExpensesTable expenses={outrasDespesas} />
+                    <TransactionsDataTable
+                      data={outrasDespesas}
+                      title="Despesas"
+                      type="expense"
+                      emptyTitle="Nenhuma despesa encontrada."
+                      _emptyDescription="Comece adicionando sua primeira despesa."
+                      icon={<BanknoteArrowDown />}
+                    />
                   </div>
                 </Card>
               </section>
@@ -257,11 +271,11 @@ export default async function CarteiraPage({
               <section className="space-y-3 min-w-0">
                 <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
                   <div className="p-0 sm:p-2">
-                    <ObraTransactionsTable
+                    <ObraDataTable
+                      data={obraTransactions}
                       obraCategoryExists={!!obraCategory}
-                      transactions={obraTransactions}
-                      categories={categorias}
-                      accounts={accounts}
+                      _categories={categorias}
+                      _accounts={accounts}
                     />
                   </div>
                 </Card>
@@ -290,7 +304,14 @@ export default async function CarteiraPage({
           <TabsContent value="receitas" className="mt-0">
             <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
               <div className="p-0 sm:p-2">
-                <TransactionsTable transactions={receitasDoMes} />
+                <TransactionsDataTable
+                  data={receitasDoMes}
+                  title="Receitas do Mês"
+                  type="income"
+                  emptyTitle="Nenhuma receita registrada neste período."
+                  _emptyDescription="Comece adicionando sua primeira receita."
+                  icon={<BanknoteArrowUp />}
+                />
               </div>
             </Card>
           </TabsContent>
@@ -299,7 +320,14 @@ export default async function CarteiraPage({
           <TabsContent value="despesas" className="mt-0">
             <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
               <div className="p-0 sm:p-2">
-                <ExpensesTable expenses={outrasDespesas} />
+                <TransactionsDataTable
+                  data={outrasDespesas}
+                  title="Despesas"
+                  type="expense"
+                  emptyTitle="Nenhuma despesa encontrada."
+                  _emptyDescription="Comece adicionando sua primeira despesa."
+                  icon={<BanknoteArrowDown />}
+                />
               </div>
             </Card>
           </TabsContent>
@@ -308,11 +336,11 @@ export default async function CarteiraPage({
           <TabsContent value="obra" className="mt-0">
             <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
               <div className="p-0 sm:p-2">
-                <ObraTransactionsTable
+                <ObraDataTable
+                  data={obraTransactions}
                   obraCategoryExists={!!obraCategory}
-                  transactions={obraTransactions}
-                  categories={categorias}
-                  accounts={accounts}
+                  _categories={categorias}
+                  _accounts={accounts}
                 />
               </div>
             </Card>
