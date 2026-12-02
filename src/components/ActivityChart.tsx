@@ -5,11 +5,11 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from "recharts"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
+import type { ChartConfig } from "@/components/ui/chart"
 import { StravaStreams } from "@/utils/types"
 
 function formatTime(seconds: number) {
@@ -30,6 +30,17 @@ interface ChartTooltipData {
   payload: RechartsTooltipPayload[]
   label: string
 }
+
+const chartConfig: ChartConfig = {
+  hr: {
+    label: "Coração",
+    color: "var(--chart-1)",
+  },
+  pace: {
+    label: "Ritmo",
+    color: "var(--chart-2)",
+  },
+} satisfies ChartConfig
 
 export default function ActivityChart({ streams }: { streams: StravaStreams }) {
   // Mapeamento dos dados com downsample
@@ -70,7 +81,9 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
     if (active && payload && payload.length) {
       return (
         <div className="bg-surface-1/95 backdrop-blur-sm text-white p-3 rounded-lg border border-border shadow-xl text-xs space-y-1.5 z-50 w-[160px]">
-          <p className="font-bold text-subtle-foreground border-b border-border pb-1">Tempo: {label}</p>
+          <p className="font-bold text-subtle-foreground border-b border-border pb-1">
+            Tempo: {label}
+          </p>
           {payload.map((entry, index: number) => {
             // Não exibe a linha tracejada no tooltip
             if (entry.dataKey === "paceDashed") return null
@@ -99,7 +112,7 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
 
   return (
     <div className="h-72 w-full mt-6 select-none border-border rounded-2xl p-4 bg-surface-1">
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={chartConfig} className="h-full w-full">
         <LineChart
           data={chartData}
           margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
@@ -128,14 +141,14 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
           />
 
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Tooltip content={CustomTooltip as any} isAnimationActive={false} />
+          <ChartTooltip content={CustomTooltip as any} isAnimationActive={false} />
 
           {/* Linha do Coração (Vermelha) */}
           <Line
             yAxisId="hr"
             type="monotone"
             dataKey="hr"
-            stroke="#ef4444"
+            stroke="var(--color-hr)"
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 5, stroke: "#ffffff", strokeWidth: 2 }}
@@ -147,7 +160,7 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
             yAxisId="pace"
             type="monotone"
             dataKey="pace" // Usa o mesmo dataKey
-            stroke="#3b82f6"
+            stroke="var(--color-pace)"
             strokeWidth={1}
             strokeDasharray="5 5" // Estilo tracejado
             dot={false}
@@ -162,7 +175,7 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
             yAxisId="pace"
             type="monotone"
             dataKey="pace"
-            stroke="#3b82f6"
+            stroke="var(--color-pace)"
             strokeWidth={2}
             dot={false}
             opacity={0.9}
@@ -171,7 +184,7 @@ export default function ActivityChart({ streams }: { streams: StravaStreams }) {
             isAnimationActive={false}
           />
         </LineChart>
-      </ResponsiveContainer>
+      </ChartContainer>
     </div>
   )
 }

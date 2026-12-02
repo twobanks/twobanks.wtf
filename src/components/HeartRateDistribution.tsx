@@ -6,11 +6,10 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from "recharts"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
 import { StravaStreams } from "@/utils/types"
 
 // Converte o tempo total na zona para minutos e segundos
@@ -25,6 +24,13 @@ interface ChartTooltipData {
   active: boolean
   payload: { payload: { name: string; displayTime: string } }[]
 }
+
+const chartConfig = {
+  timeSpent: {
+    label: "Tempo na zona",
+    color: "var(--chart-1)",
+  },
+} satisfies Record<string, { label: string; color: string }>
 
 export default function HeartRateDistribution({ streams }: { streams: StravaStreams }) {
   const chartData = useMemo(() => {
@@ -54,18 +60,18 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
 
     // Transforma num Array ordenado para o gráfico
     const data = Object.keys(buckets)
-      .map(key => Number(key))
+      .map((key) => Number(key))
       .sort((a, b) => a - b) // Ordena do batimento mais baixo pro mais alto
-      .map(bucketHr => {
+      .map((bucketHr) => {
         const timeSpent = buckets[bucketHr]
         return {
           name: `${bucketHr} - ${bucketHr + 9}`, // Ex: "160 - 169"
           timeSpent: timeSpent,
-          displayTime: formatDuration(timeSpent)
+          displayTime: formatDuration(timeSpent),
         }
       })
       // Ignora zonas onde você ficou menos de 10 segundos
-      .filter(item => item.timeSpent > 10)
+      .filter((item) => item.timeSpent > 10)
 
     return data
   }, [streams])
@@ -75,7 +81,7 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
   }
 
   // Acha a barra com maior tempo para pintar de vermelho vibrante
-  const maxTime = Math.max(...chartData.map(d => d.timeSpent))
+  const maxTime = Math.max(...chartData.map((d) => d.timeSpent))
 
   const CustomTooltip = ({ active, payload }: ChartTooltipData) => {
     if (active && payload && payload.length) {
@@ -83,7 +89,9 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
       return (
         <div className="bg-surface-1 text-white p-3 rounded-lg border border-border shadow-xl text-sm">
           <p className="font-bold text-muted-foreground mb-1">{data.name} bpm</p>
-          <p className="text-red-500 font-bold text-lg">{data.displayTime} <span className="text-sm">❤️</span></p>
+          <p className="text-red-500 font-bold text-lg">
+            {data.displayTime} <span className="text-sm">❤️</span>
+          </p>
         </div>
       )
     }
@@ -92,7 +100,7 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
 
   return (
     <div className="h-64 w-full mt-4">
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={chartConfig as never} className="h-full w-full">
         <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#3f3f46" opacity={0.2} />
           <XAxis
@@ -102,9 +110,9 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
           />
           <YAxis hide={true} />
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Tooltip content={CustomTooltip as any} cursor={{ fill: '#3f3f46', opacity: 0.1 }} />
+          <ChartTooltip content={CustomTooltip as any} cursor={{ fill: "#3f3f46", opacity: 0.1 }} />
 
-          <Bar dataKey="timeSpent" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="timeSpent" radius={[4, 4, 0, 0]} fill="var(--color-timeSpent)">
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
@@ -114,7 +122,7 @@ export default function HeartRateDistribution({ streams }: { streams: StravaStre
             ))}
           </Bar>
         </BarChart>
-      </ResponsiveContainer>
+      </ChartContainer>
     </div>
   )
 }

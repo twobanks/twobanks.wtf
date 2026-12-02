@@ -34,11 +34,11 @@ interface MonthlyCashFlowChartProps {
 const chartConfig = {
   income: {
     label: "Receitas",
-    color: "var(--color-success)",
+    color: "var(--chart-1)",
   },
   expense: {
     label: "Despesas",
-    color: "var(--color-destructive)",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 

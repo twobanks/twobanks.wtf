@@ -6,11 +6,10 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from "recharts"
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart"
 import { StravaStreams } from "@/utils/types"
 
 function formatPaceLabel(seconds: number) {
@@ -30,6 +29,13 @@ interface ChartTooltipData {
   active: boolean
   payload: { payload: { name: string; displayTime: string } }[]
 }
+
+const chartConfig = {
+  timeSpent: {
+    label: "Tempo no pace",
+    color: "var(--chart-1)",
+  },
+} satisfies Record<string, { label: string; color: string }>
 
 export default function PaceDistribution({ streams }: { streams: StravaStreams }) {
   const chartData = useMemo(() => {
@@ -58,17 +64,17 @@ export default function PaceDistribution({ streams }: { streams: StravaStreams }
     }
 
     const data = Object.keys(buckets)
-      .map(key => Number(key))
+      .map((key) => Number(key))
       .sort((a, b) => a - b)
-      .map(bucketSec => {
+      .map((bucketSec) => {
         const timeSpent = buckets[bucketSec]
         return {
           name: `${formatPaceLabel(bucketSec)} - ${formatPaceLabel(bucketSec + 30)}`,
           timeSpent: timeSpent,
-          displayTime: formatDuration(timeSpent)
+          displayTime: formatDuration(timeSpent),
         }
       })
-      .filter(item => item.timeSpent > 10)
+      .filter((item) => item.timeSpent > 10)
 
     return data
   }, [streams])
@@ -77,7 +83,7 @@ export default function PaceDistribution({ streams }: { streams: StravaStreams }
     return <p className="text-subtle-foreground text-sm">Dados insuficientes para calcular a distribuição.</p>
   }
 
-  const maxTime = Math.max(...chartData.map(d => d.timeSpent))
+  const maxTime = Math.max(...chartData.map((d) => d.timeSpent))
 
   const CustomTooltip = ({ active, payload }: ChartTooltipData) => {
     if (active && payload && payload.length) {
@@ -94,7 +100,7 @@ export default function PaceDistribution({ streams }: { streams: StravaStreams }
 
   return (
     <div className="h-64 w-full mt-4">
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={chartConfig as never} className="h-full w-full">
         <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#3f3f46" opacity={0.2} />
           <XAxis
@@ -104,9 +110,9 @@ export default function PaceDistribution({ streams }: { streams: StravaStreams }
           />
           <YAxis hide={true} />
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          <Tooltip content={CustomTooltip as any} cursor={{ fill: '#3f3f46', opacity: 0.1 }} />
+          <ChartTooltip content={CustomTooltip as any} cursor={{ fill: "#3f3f46", opacity: 0.1 }} />
 
-          <Bar dataKey="timeSpent" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="timeSpent" radius={[4, 4, 0, 0]} fill="var(--color-timeSpent)">
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
@@ -116,7 +122,7 @@ export default function PaceDistribution({ streams }: { streams: StravaStreams }
             ))}
           </Bar>
         </BarChart>
-      </ResponsiveContainer>
+      </ChartContainer>
     </div>
   )
 }
