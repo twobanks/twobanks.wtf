@@ -8,7 +8,7 @@ import { fetchGear } from "@/actions/gear";
 import { AtividadesView, ModalityDataset } from "@/components/AtividadesView";
 import { db } from "@/db";
 import { stravaWorkouts } from "@/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ const BIKE_TYPES = [
 const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
 
 async function getModalityDataset(types: string[], userId: string): Promise<ModalityDataset> {
-  const [summaryRow, yearlyRows] = await Promise.all([
+  const [summaryRow, yearlyRows, maxActivityRow] = await Promise.all([
     db
       .select({
         totalMeters: sql<string>`COALESCE(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
@@ -69,6 +69,21 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
         )
       )
       .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`),
+    db
+      .select({
+        id: stravaWorkouts.id,
+        name: stravaWorkouts.name,
+      })
+      .from(stravaWorkouts)
+      .where(
+        and(
+          inArray(stravaWorkouts.type, types),
+          eq(stravaWorkouts.userId, userId)
+        )
+      )
+      .orderBy(desc(sql`CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)`))
+      .limit(1)
+      .then((rows) => rows[0]),
   ]);
 
   const metersByYear: Record<string, number> = {};
@@ -81,6 +96,8 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
   return {
     totalMeters: Number(summaryRow?.totalMeters || 0),
     maxMeters: Number(summaryRow?.maxMeters || 0),
+    maxActivityId: maxActivityRow?.id ?? null,
+    maxActivityName: maxActivityRow?.name ?? null,
     metersByYear,
   };
 }

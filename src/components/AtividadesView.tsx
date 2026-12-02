@@ -9,6 +9,7 @@ import {
   WorkoutSummaryItem,
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
+import Link from "next/link";
 import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
 import {
   ArrowUpRight,
@@ -33,6 +34,8 @@ export type SectionTab = "informacoes" | "equipamentos" | "atividades" | "provas
 export interface ModalityDataset {
   totalMeters: number;
   maxMeters: number;
+  maxActivityId: string | null;
+  maxActivityName: string | null;
   metersByYear: Record<string, number>;
 }
 
@@ -557,25 +560,67 @@ export function AtividadesView({
                   </p>
                 </div>
 
-                {/* Recordes inline sem caixa */}
+                {/* Recordes inline sem caixa com link direto para a atividade */}
                 <div className="flex items-center gap-6 sm:gap-8 text-sm tabular-nums">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                      Maior pedal
-                    </p>
-                    <p className="mt-0.5 font-bold text-foreground">
-                      {formatKm(bikeData.maxMeters)}
-                    </p>
-                  </div>
+                  {bikeData.maxActivityId ? (
+                    <Link
+                      href={`https://www.strava.com/activities/${bikeData.maxActivityId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ver atividade Maior pedal: ${bikeData.maxActivityName || "Maior pedal"}`}
+                      title={`Ver atividade: ${bikeData.maxActivityName || "Maior pedal"}`}
+                      className="flex items-center gap-2"
+                    >
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
+                          Maior pedal
+                        </p>
+                        <p className="mt-0.5 font-bold text-foreground">
+                          {formatKm(bikeData.maxMeters)}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="size-3.5 ml-1 text-subtle-foreground" />
+                    </Link>
+                  ) : (
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
+                        Maior pedal
+                      </p>
+                      <p className="mt-0.5 font-bold text-foreground">
+                        {formatKm(bikeData.maxMeters)}
+                      </p>
+                    </div>
+                  )}
                   <div className="h-8 w-px bg-surface-2" />
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                      Maior corrida
-                    </p>
-                    <p className="mt-0.5 font-bold text-foreground">
-                      {formatKm(runData.maxMeters)}
-                    </p>
-                  </div>
+                  {runData.maxActivityId ? (
+                    <Link
+                      href={`https://www.strava.com/activities/${runData.maxActivityId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ver atividade Maior corrida: ${runData.maxActivityName || "Maior corrida"}`}
+                      title={`Ver atividade: ${runData.maxActivityName || "Maior corrida"}`}
+                      className="flex items-center gap-2"
+                    >
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
+                          Maior corrida
+                        </p>
+                        <p className="mt-0.5 font-bold text-foreground">
+                          {formatKm(runData.maxMeters)}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="size-3.5 ml-1 text-subtle-foreground" />
+                    </Link>
+                  ) : (
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
+                        Maior corrida
+                      </p>
+                      <p className="mt-0.5 font-bold text-foreground">
+                        {formatKm(runData.maxMeters)}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
