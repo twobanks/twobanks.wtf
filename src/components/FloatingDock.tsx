@@ -16,7 +16,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const DOCK_ITEMS: {
   href: string;
@@ -55,11 +55,22 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
   const pathname = usePathname();
   const { setTheme } = useTheme();
   const [theme, setThemeInternal] = useState("system");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 0)
+    return () => clearTimeout(timer)
+  }, []);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const isDark = theme === "dark" || (theme === "system" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const isDark =
+    mounted &&
+    (theme === "dark" ||
+      (theme === "system" &&
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches));
 
   const toggleTheme = () => {
     setThemeInternal((prev) => (prev === "dark" ? "light" : "dark"));

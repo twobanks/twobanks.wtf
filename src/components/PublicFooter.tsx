@@ -18,7 +18,7 @@ export function PublicFooter({
   currentTrack: _currentTrack,
 }: PublicFooterProps) {
   return (
-    <footer className="relative z-40 border-x border-b border-border bg-background pt-6 pb-20">
+    <footer className="relative z-40 border-x border-b border-border bg-background pt-6 pb-12">
       {/* Espaço reservado para não conflitar com o FloatingDock fixo */}
     </footer>
   );

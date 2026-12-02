@@ -4253,10 +4253,10 @@ next-auth@^5.0.0-beta.32:
   dependencies:
     "@auth/core" "0.41.3"
 
-next-themes@^0.4.6:
-  version "0.4.6"
-  resolved "https://registry.yarnpkg.com/next-themes/-/next-themes-0.4.6.tgz#8d7e92d03b8fea6582892a50a928c9b23502e8b6"
-  integrity sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA==
+next-themes@1.0.0-beta.0:
+  version "1.0.0-beta.0"
+  resolved "https://registry.yarnpkg.com/next-themes/-/next-themes-1.0.0-beta.0.tgz#e3ed90518ec35f381060ef7dafbd31a72e20964b"
+  integrity sha512-DitiYQqduW+m/e6WF7LjuIlvh1O8z0tgStGdwGZa27+R47v9xz/4tgq1NH0y6xQqhbm9/ao3yZQS4Hbcy3/OFw==
 
 next@16.4.6:
   version "16.4.6"

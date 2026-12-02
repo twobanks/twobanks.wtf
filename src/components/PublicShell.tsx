@@ -36,7 +36,7 @@ export function PublicShell({
         className={
           isHome
             ? "flex-1 flex flex-col items-center justify-center overflow-hidden px-4"
-            : "flex-1 pb-32 pt-38 sm:pt-46"
+            : "flex-1 pb-20 pt-38 sm:pt-46"
         }
       >
         {pageTitle && !isHome && (

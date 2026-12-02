@@ -30,7 +30,7 @@
     "mapbox-gl": "^3.28.1",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
-    "next-themes": "^0.4.6",
+    "next-themes": "1.0.0-beta.0",
     "psn-api": "^2.18.1",
     "react": "^19.3.0",
     "react-day-picker": "^10.0.1",

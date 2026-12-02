@@ -13,13 +13,13 @@ import Link from "next/link";
 import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
 import {
   ArrowUpRight,
+  Activity,
   BarChart3,
   Bike,
   Calendar,
   ChevronLeft,
   ChevronRight,
   Footprints,
-  LayoutGrid,
   List,
   MapPin,
   Mountain,
@@ -72,11 +72,11 @@ const BIKE_TYPES = Object.keys(BIKE_TYPE_ICONS);
 const MODALITY_OPTIONS: {
   key: TabType;
   label: string;
-  iconSrc?: string;
+  icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { key: "todas", label: "Todas" },
-  { key: "bike", label: "Pedalando", iconSrc: BIKE_TYPE_ICONS.Ride },
-  { key: "corrida", label: "Correndo", iconSrc: RUN_TYPE_ICONS.Running },
+  { key: "todas", label: "Todas", icon: Activity },
+  { key: "bike", label: "Pedalando", icon: Bike },
+  { key: "corrida", label: "Correndo", icon: Activity },
 ];
 
 function isBikeType(type: string | null) {
@@ -183,6 +183,7 @@ function UnifiedFiltersBar({
         className="inline-flex items-center"
       >
         {MODALITY_OPTIONS.map((opt) => {
+          const Icon = opt.icon;
           const isActive = modality === opt.key;
           return (
             <button
@@ -198,21 +199,11 @@ function UnifiedFiltersBar({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {opt.iconSrc ? (
-                <CustomSvgIcon
-                  src={opt.iconSrc}
-                  invertInLight={false}
-                  className={`size-4 sm:size-[18px] transition-opacity ${
-                    isActive ? "opacity-100" : "opacity-60 hover:opacity-100"
-                  }`}
-                />
-              ) : (
-                <LayoutGrid
-                  className={`size-4 sm:size-[18px] ${
-                    isActive ? "text-brand-blue" : ""
-                  }`}
-                />
-              )}
+              <Icon
+                className={`size-4 sm:size-[18px] shrink-0 transition-opacity ${
+                  isActive ? "opacity-100" : "opacity-60 hover:opacity-100"
+                }`}
+              />
             </button>
           );
         })}
@@ -478,10 +469,28 @@ export function AtividadesView({
     <div className="w-full">
       {/* Barra fixa abaixo do Header */}
       <div className="sticky top-28 sm:top-36 z-30 border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
+          {/* Linha 1: Título da página + filtros (justify-between) */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full sm:w-auto">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              Treinos
+            </h1>
+            <div className="flex items-center justify-end">
+              <UnifiedFiltersBar
+                modality={modality}
+                onModalityChange={handleModalityChange}
+                showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
+                years={availableYears}
+                selectedYear={selectedYear}
+                onYearChange={handleYearChange}
+              />
+            </div>
+          </div>
+
+          {/* Linha 2: Barra de abas (largura natural, sem scroll horizontal) */}
           <nav
             aria-label="Seções de atividades"
-            className="w-full md:w-auto inline-flex items-center p-1.5 rounded-xl bg-surface-1 border border-border overflow-x-auto"
+            className="w-full md:w-auto inline-flex items-center p-1.5 rounded-xl bg-surface-1 border border-border"
           >
             {sectionTabs.map((tab) => {
               const Icon = tab.icon;
@@ -494,7 +503,7 @@ export function AtividadesView({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveSection(tab.key)}
-                  className={`flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
                       ? "bg-surface-2 text-foreground shadow-xs"
                       : "text-subtle-foreground hover:text-foreground"
@@ -524,23 +533,6 @@ export function AtividadesView({
               );
             })}
           </nav>
-
-          {/* Título da página + filtros unificados na mesma linha (justify-between) */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full sm:w-auto">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Treinos
-            </h1>
-            <div className="flex items-center justify-end">
-              <UnifiedFiltersBar
-                modality={modality}
-                onModalityChange={handleModalityChange}
-                showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
-                years={availableYears}
-                selectedYear={selectedYear}
-                onYearChange={handleYearChange}
-              />
-            </div>
-          </div>
         </div>
       </div>
 
