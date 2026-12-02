@@ -1,30 +1,28 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import type { ComponentType } from "react";
-import { useTheme } from "next-themes";
 import {
   Activity,
   Camera,
   Compass,
   Gamepad2,
-  Home,
   LogIn,
   Moon,
   Shield,
   Sun,
   User,
-  Wallet,
+  Wallet
 } from "lucide-react";
+import { useTheme } from "next-themes";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
+import { useState } from "react";
 
 const DOCK_ITEMS: {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
 }[] = [
-  { href: "/", label: "Início", icon: Home },
   { href: "/treinos", label: "Treinos", icon: Activity },
   { href: "/games", label: "Jogos", icon: Gamepad2 },
   { href: "/viagens", label: "Viagens", icon: Compass },
@@ -78,13 +76,18 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
           className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-card border border-border shadow-lg px-3 py-4 min-h-[60px] shrink-0"
         >
           {/* Avatar twobanks */}
-          <div className="flex items-center justify-center w-12 h-12 shrink-0 rounded-full">
+          <Link
+            href="/"
+            aria-label="Início"
+            title="Início"
+            className="flex items-center justify-center w-12 h-12 shrink-0 rounded-full"
+          >
             <img
               src="/twobanks.webp"
               alt="twobanks"
               className="w-10 h-10 rounded-full object-contain p-0.5 image-rendering-auto shrink-0"
             />
-          </div>
+          </Link>
 
           <div className="h-6 w-px bg-border shrink-0" />
 
