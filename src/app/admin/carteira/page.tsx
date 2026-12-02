@@ -6,6 +6,7 @@ import { TransferDrawer } from "@/components/Drawers/TransferDrawer";
 import { MonthYearPicker } from "@/components/month-year-picker";
 import { SummaryCards } from "@/components/SummaryCards";
 import { CreditCardsSection } from "@/components/Tables/credit-cards-section";
+import { ExpensesDataTable } from "@/components/Tables/expenses-data-table";
 import { TransactionsDataTable } from "@/components/Tables/transactions-data-table";
 import { ObraDataTable } from "@/components/Tables/obra-data-table";
 import { Card } from "@/components/ui/card";
@@ -254,12 +255,11 @@ export default async function CarteiraPage({
               <section className="space-y-3 min-w-0">
                 <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
                   <div className="p-0 sm:p-2">
-                    <TransactionsDataTable
+                    <ExpensesDataTable
                       data={outrasDespesas}
                       title="Despesas"
-                      type="expense"
                       emptyTitle="Nenhuma despesa encontrada."
-                      _emptyDescription="Comece adicionando sua primeira despesa."
+                      emptyDescription="Comece adicionando sua primeira despesa."
                       icon={<BanknoteArrowDown />}
                     />
                   </div>
@@ -320,12 +320,11 @@ export default async function CarteiraPage({
           <TabsContent value="despesas" className="mt-0">
             <Card className="h-full bg-surface-1 border-border shadow-none overflow-hidden">
               <div className="p-0 sm:p-2">
-                <TransactionsDataTable
+                <ExpensesDataTable
                   data={outrasDespesas}
                   title="Despesas"
-                  type="expense"
                   emptyTitle="Nenhuma despesa encontrada."
-                  _emptyDescription="Comece adicionando sua primeira despesa."
+                  emptyDescription="Comece adicionando sua primeira despesa."
                   icon={<BanknoteArrowDown />}
                 />
               </div>

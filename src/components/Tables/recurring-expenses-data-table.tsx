@@ -1,0 +1,174 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src/components/Tables/recurring-expenses-data-table.tsx
+"use client";
+
+import * as React from "react";
+import { DataTable } from "@/components/ui/data-table";
+import { DataTablePagination } from "@/components/ui/data-table-pagination";
+import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
+import { Input } from "@/components/ui/input";
+import { ChevronDown } from "lucide-react";
+import { useDrawer } from "@/contexts/DrawerContext";
+import { useVisibility } from "@/contexts/VisibilityContext";
+import { TableActions } from "./table-actions";
+import type { RecurringLog } from "@/utils/types";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/patterns";
+import { Landmark } from "lucide-react";
+
+type TableData = RecurringLog;
+
+interface RecurringExpensesDataTableProps {
+  data: TableData[];
+  title: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  icon: React.ReactNode;
+}
+
+const formatCurrency = (value: number, visible: boolean): string => {
+  if (!visible) return "R$ ••••••";
+  return value.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+};
+
+export function RecurringExpensesDataTable({
+  data,
+  title,
+  emptyTitle,
+  emptyDescription,
+  icon,
+}: RecurringExpensesDataTableProps) {
+  const { visible } = useVisibility();
+  const { openDrawer, setEditingExpense } = useDrawer();
+  const [search, setSearch] = React.useState("");
+  const [page, setPage] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(10);
+  let pageCount = 0;
+
+  const filteredData = data.filter((item) => {
+    if (!search) return true;
+    const term = search.toLowerCase();
+    return item.recurringExpense.name?.toLowerCase().includes(term);
+  });
+
+  const columns: any[] = [
+    {
+      accessorKey: "recurringExpense.name",
+      header: "Descrição",
+      cell: ({ getValue }: { getValue: any }) => String(getValue()),
+    },
+    {
+      accessorKey: "transaction.amount",
+      header: "Valor",
+      cell: ({ getValue }: { getValue: any }) => {
+        const item = getValue() as TableData;
+        const amount = Number(item.transaction.amount);
+        const formatted = formatCurrency(amount, visible);
+        return (
+          <span className="text-right font-bold tabular-nums text-destructive">
+            -{formatted}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "transaction.paid",
+      header: "Status",
+      cell: ({ getValue }: { getValue: any }) => {
+        const item = getValue() as TableData;
+        return (
+          <Badge
+            variant={item.transaction.paid ? "success" : "warning"}
+          >
+            {item.transaction.paid ? "Pago" : "Pendente"}
+          </Badge>
+        );
+      },
+    },
+    {
+      id: "actions",
+      header: "Ações",
+      cell: ({ row }: { row: any }) => {
+        const item = row.original as TableData;
+        return (
+          <TableActions
+            id={item.transaction.id}
+            isPaid={item.transaction.paid}
+          />
+        );
+      },
+    },
+  ];
+
+  if (filteredData.length === 0) {
+    return (
+      <div className="w-full flex flex-col justify-start gap-4">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
+              {icon}
+            </div>
+            <h2 className="text-xl font-bold tracking-tight text-foreground">
+              {title}
+            </h2>
+          </div>
+        </div>
+        <EmptyState icon={Landmark} title={emptyTitle} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full flex flex-col justify-start gap-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
+            {icon}
+          </div>
+          <h2 className="text-xl font-bold tracking-tight text-foreground">
+            {title}
+          </h2>
+        </div>
+      </div>
+
+      <DataTableToolbar className="mt-4">
+        <div className="flex w-full max-w-md">
+          <Input
+            placeholder="Buscar..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full"
+          />
+        </div>
+      </DataTableToolbar>
+
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs mt-2">
+        <DataTable
+          columns={columns}
+          data={filteredData as any}
+          pageSize={pageSize}
+          onTableReady={(table) => {
+            pageCount = table.getPageCount();
+          }}
+        />
+      </div>
+
+      <DataTablePagination
+        pageCount={pageCount}
+        page={page}
+        pageSize={pageSize}
+        setPage={(updater) => {
+          setPage(typeof updater === "function" ? updater(page) : updater);
+        }}
+        setPageSize={(updater) => {
+          setPageSize(
+            typeof updater === "function" ? updater(pageSize) : updater,
+          );
+        }}
+      />
+    </div>
+  );
+}
