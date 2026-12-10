@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  fetchAllWorkoutsForYear,
   fetchRaceWorkouts,
   fetchWorkoutsPage,
   PaginatedWorkoutsResult,
@@ -10,7 +11,14 @@ import {
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
 import Link from "next/link";
-import { MonthlyStreakWidget } from "@/components/atividades/MonthlyStreakWidget";
+import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
 import {
   ArrowUpRight,
   Activity,
@@ -27,7 +35,7 @@ import {
   Trophy,
   Watch,
 } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 export type SectionTab = "informacoes" | "equipamentos" | "atividades" | "provas";
 
@@ -36,6 +44,10 @@ export interface ModalityDataset {
   maxMeters: number;
   maxActivityId: string | null;
   maxActivityName: string | null;
+  maxActivityDistance: number | null;
+  maxActivityAverageSpeed: string | null;
+  maxActivityMovingTime: number | null;
+  maxActivityStartDate: string | null;
   metersByYear: Record<string, number>;
 }
 
@@ -333,6 +345,106 @@ function ActivityRowItem({
   );
 }
 
+/**
+ * Card de recorde de uma modalidade (MAIOR PEDAL / MAIOR CORRIDA).
+ * Segue o mesmo padrão visual das linhas de atividade (Card, Badge, ícones,
+ * métricas com distância / ritmo-velocidade / tempo / data) e link de acesso
+ * direto à atividade no Strava.
+ */
+function ModalityRecordCard({
+  label,
+  icon,
+  isBike,
+  distanceMeters,
+  averageSpeed,
+  movingTime,
+  startDate,
+  activityId,
+  activityName,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  isBike: boolean;
+  distanceMeters: number | null;
+  averageSpeed: string | null;
+  movingTime: number | null;
+  startDate: string | null;
+  activityId: string | null;
+  activityName: string | null;
+}) {
+  const hasRecord = Boolean(activityId && distanceMeters && distanceMeters > 0);
+
+  return (
+    <Card className="w-full flex flex-col h-full">
+      <CardHeader className="pb-1 grid grid-cols-2 gap-4 items-start">
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-wider">
+            {label}
+          </Badge>
+          {icon}
+        </div>
+        <div className="self-end md:self-center text-right md:text-left">
+          {hasRecord ? (
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-foreground">
+              {formatKm(distanceMeters ?? 0)}
+            </p>
+          ) : (
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-muted-foreground">
+              0 km
+            </p>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-0">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+          {hasRecord ? (
+            <>
+              <div className="flex items-center gap-1.5">
+                <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
+                <span className="font-semibold text-foreground">
+                  {formatPaceOrSpeed(averageSpeed, isBike)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Timer className="size-3.5 text-subtle-foreground shrink-0" />
+                <span className="font-semibold text-foreground">
+                  {formatDuration(movingTime)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Calendar className="size-3.5 text-subtle-foreground shrink-0" />
+                <span className="font-semibold text-foreground">
+                  {formatDate(startDate || "")}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="col-span-3 py-4 text-center text-xs text-subtle-foreground">
+              Sem registro de {label.toLowerCase()}
+            </div>
+          )}
+        </div>
+      </CardContent>
+
+      {hasRecord && activityId ? (
+        <CardFooter>
+          <Link
+            href={`https://www.strava.com/activities/${activityId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ver atividade ${activityName || label}`}
+            title={`Ver atividade: ${activityName || label}`}
+            className="w-full inline-flex items-center justify-center gap-1 text-xs sm:text-sm font-medium text-brand-blue hover:text-brand-blue/90 underline-offset-4 hover:underline"
+          >
+            Ver atividade <ArrowUpRight className="size-3.5" />
+          </Link>
+        </CardFooter>
+      ) : null}
+    </Card>
+  );
+}
+
 export function AtividadesView({
   availableYears,
   defaultYear,
@@ -348,6 +460,19 @@ export function AtividadesView({
     useState<SectionTab>("informacoes");
   const [modality, setModality] = useState<TabType>("todas");
   const [selectedYear, setSelectedYear] = useState<string>(defaultYear);
+  const currentYear = String(new Date().getFullYear());
+  const [fetchedWorkouts, setFetchedWorkouts] =
+    useState<WorkoutSummaryItem[] | null>(null);
+  const [fetchedYear, setFetchedYear] = useState<string>(currentYear);
+
+  // Durante a renderização, escolhe quais treinos o heatmap exibe: ano
+  // corrente reusa os já carregados pelo servidor; outro ano usa o último
+  // resultado buscado (ou fallback enquanto carrega).
+  const heatmapWorkouts = useMemo(() => {
+    if (selectedYear === currentYear) return allWorkouts;
+    if (fetchedYear === selectedYear && fetchedWorkouts) return fetchedWorkouts;
+    return allWorkouts;
+  }, [selectedYear, currentYear, allWorkouts, fetchedYear, fetchedWorkouts]);
   const [workoutsPage, setWorkoutsPage] =
     useState<PaginatedWorkoutsResult>(initialWorkoutsPage);
   const [raceWorkouts, setRaceWorkouts] =
@@ -366,7 +491,34 @@ export function AtividadesView({
     }
   }, [userId, initialGear]);
 
-  const activeGear = gearItems.filter((g) => g.status === "active");
+  // Busca os treinos de anos diferentes do corrente, apenas quando o seletor
+  // muda. As atualizações de estado acontecem dentro de promises (assíncronas),
+  // evitando setState síncrono dentro do effect.
+  useEffect(() => {
+    if (selectedYear === currentYear) return;
+    if (fetchedYear === selectedYear && fetchedWorkouts) return;
+    fetchAllWorkoutsForYear({ year: selectedYear, userId })
+      .then((data) => {
+        setFetchedWorkouts(data);
+        setFetchedYear(selectedYear);
+      })
+      .catch(() => {
+        setFetchedWorkouts([]);
+        setFetchedYear(selectedYear);
+      });
+  }, [selectedYear, userId, currentYear, fetchedYear, fetchedWorkouts]);
+
+  const activeGear = gearItems.filter((g) => {
+    if (g.status !== "active") return false;
+    // Apenas o relógio "COROS APEX Pro" permanece ativo entre os relógios;
+    // tênis e bicicletas ativos são preservados normalmente.
+    if (g.category === "watch") {
+      return Boolean(
+        g.name && g.name.toUpperCase().includes("COROS APEX PRO")
+      );
+    }
+    return true;
+  });
   const retiredGear = gearItems.filter((g) => g.status === "retired");
 
   function loadWorkouts(
@@ -542,81 +694,44 @@ export function AtividadesView({
           <section className="space-y-6">
             {/* Bloco 1: Distância Total Acumulada (100% width) */}
             <div className="w-full space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
-                    Distância Total Acumulada
-                  </p>
-                  <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
-                    {formatKm(bikeData.totalMeters + runData.totalMeters)}
-                  </p>
-                </div>
-
-                {/* Recordes inline sem caixa com link direto para a atividade */}
-                <div className="flex items-center gap-6 sm:gap-8 text-sm tabular-nums">
-                  {bikeData.maxActivityId ? (
-                    <Link
-                      href={`https://www.strava.com/activities/${bikeData.maxActivityId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Ver atividade Maior pedal: ${bikeData.maxActivityName || "Maior pedal"}`}
-                      title={`Ver atividade: ${bikeData.maxActivityName || "Maior pedal"}`}
-                      className="flex items-center gap-2"
-                    >
-                      <div>
-                        <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                          Maior pedal
-                        </p>
-                        <p className="mt-0.5 font-bold text-foreground">
-                          {formatKm(bikeData.maxMeters)}
-                        </p>
-                      </div>
-                      <ArrowUpRight className="size-3.5 ml-1 text-subtle-foreground" />
-                    </Link>
-                  ) : (
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                        Maior pedal
-                      </p>
-                      <p className="mt-0.5 font-bold text-foreground">
-                        {formatKm(bikeData.maxMeters)}
-                      </p>
-                    </div>
-                  )}
-                  <div className="h-8 w-px bg-surface-2" />
-                  {runData.maxActivityId ? (
-                    <Link
-                      href={`https://www.strava.com/activities/${runData.maxActivityId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Ver atividade Maior corrida: ${runData.maxActivityName || "Maior corrida"}`}
-                      title={`Ver atividade: ${runData.maxActivityName || "Maior corrida"}`}
-                      className="flex items-center gap-2"
-                    >
-                      <div>
-                        <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                          Maior corrida
-                        </p>
-                        <p className="mt-0.5 font-bold text-foreground">
-                          {formatKm(runData.maxMeters)}
-                        </p>
-                      </div>
-                      <ArrowUpRight className="size-3.5 ml-1 text-subtle-foreground" />
-                    </Link>
-                  ) : (
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">
-                        Maior corrida
-                      </p>
-                      <p className="mt-0.5 font-bold text-foreground">
-                        {formatKm(runData.maxMeters)}
-                      </p>
-                    </div>
-                  )}
+                            <div className="border-b border-border pb-6">
+                <div className="flex items-end gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
+                      Distância Total Acumulada
+                    </p>
+                    <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
+                      {formatKm(bikeData.totalMeters + runData.totalMeters)}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              {/* Barra de proporção Pedalando vs Correndo */}
+              {/* Recordes: Maior Pedal e Maior Corrida (cards lado a lado) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ModalityRecordCard
+                  label="MAIOR PEDAL"
+                  icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
+                  isBike={true}
+                  distanceMeters={bikeData.maxActivityDistance}
+                  averageSpeed={bikeData.maxActivityAverageSpeed}
+                  movingTime={bikeData.maxActivityMovingTime}
+                  startDate={bikeData.maxActivityStartDate}
+                  activityId={bikeData.maxActivityId}
+                  activityName={bikeData.maxActivityName}
+                />
+                <ModalityRecordCard
+                  label="MAIOR CORRIDA"
+                  icon={<Activity className="size-5 text-subtle-foreground shrink-0" />}
+                  isBike={false}
+                  distanceMeters={runData.maxActivityDistance}
+                  averageSpeed={runData.maxActivityAverageSpeed}
+                  movingTime={runData.maxActivityMovingTime}
+                  startDate={runData.maxActivityStartDate}
+                  activityId={runData.maxActivityId}
+                  activityName={runData.maxActivityName}
+                />
+              </div>
               {(() => {
                 const total = bikeData.totalMeters + runData.totalMeters || 1;
                 const bikePct = (bikeData.totalMeters / total) * 100;
@@ -719,9 +834,9 @@ export function AtividadesView({
               </span>
             </div>
 
-            {/* Calendário de atividades realizadas */}
+            {/* Heatmap de atividades realizado (estilo GitHub) */}
             <div className="w-full">
-              <MonthlyStreakWidget workouts={allWorkouts} />
+              <ActivityHeatmap workouts={heatmapWorkouts} year={selectedYear} />
             </div>
 
             <div

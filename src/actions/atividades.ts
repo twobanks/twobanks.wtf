@@ -150,7 +150,7 @@ export async function fetchWorkoutsPage({
 
 /**
  * Busca TODAS as atividades de um usuário para um ano específico, sem paginação.
- * Usado pelo MonthlyStreakWidget para agrupar por dia independente da página.
+ * Usado pelo ActivityHeatmap para agrupar por dia independente da página.
  */
 export async function fetchAllWorkoutsForYear({
   year,

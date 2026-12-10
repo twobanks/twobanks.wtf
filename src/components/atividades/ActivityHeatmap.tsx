@@ -1,0 +1,321 @@
+"use client";
+
+import { Activity, MapPin, Timer } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
+import { formatDateBr, formatKm } from "@/lib/utils";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  TooltipTrigger,
+  TooltipContent,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
+import type { WorkoutSummaryItem } from "@/actions/atividades";
+
+const WEEKDAY_LABELS = ["S", "T", "Q", "Q", "S", "S", "D"];
+
+// 4 n\u00edveis de intensidade + estado vazio, baseados nos tokens do tema.
+const HEATMAP_LEVELS = [
+  "bg-surface-2 border border-transparent", // 0 vazio
+  "bg-success-subtle", // 1
+  "bg-success", // 2
+  "bg-brand-blue", // 3
+  "bg-brand-pink", // 4
+] as const;
+
+function getSaoPauloDateKey(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(date)
+    .replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+}
+
+function parseSaoPauloDate(isoOrDate: string): string {
+  if (!isoOrDate) return "";
+  const trimmed = isoOrDate.trim();
+  // startDate \u00e9 uma data civil (dia do treino); extra\u00edmos apenas a
+  // parte da data independentemente do formato de origem, evitando
+  // deslocamentos de fuso que fariam 25/11 virar 24/11 em S\u00e3o Paulo.
+  const datePart = trimmed.split("T")[0].split(" ")[0];
+
+  const ymd = datePart.split("-").map(Number);
+  if (ymd.length === 3 && ymd[0] && ymd[1] && ymd[2]) {
+    return `${String(ymd[0]).padStart(4, "0")}-${String(ymd[1]).padStart(2, "0")}-${String(ymd[2]).padStart(2, "0")}`;
+  }
+
+  const dmy = datePart.split("/").map(Number);
+  if (dmy.length === 3 && dmy[0] && dmy[1] && dmy[2]) {
+    const [dd, mm, yyyy] = dmy;
+    return `${String(yyyy).padStart(4, "0")}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  }
+
+  return trimmed;
+}
+
+function formatDuration(seconds: number | null) {
+  if (!seconds || seconds <= 0) return "—";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}min`;
+}
+
+interface DayStats {
+  count: number;
+  distanceKm: number;
+  movingTimeSec: number;
+}
+
+interface ActivityHeatmapProps {
+  workouts: WorkoutSummaryItem[];
+  year: string;
+}
+
+export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
+  const yearNum = Number(year) || new Date().getFullYear();
+
+  // Agrupa treinos por dia no fuso America/Sao_Paulo.
+  const workoutsByDay = useMemo(() => {
+    const map = new Map<string, WorkoutSummaryItem[]>();
+    for (const w of workouts) {
+      const dayKey = parseSaoPauloDate(w.startDate);
+      if (!dayKey) continue;
+      const existing = map.get(dayKey) ?? [];
+      existing.push(w);
+      map.set(dayKey, existing);
+    }
+    return map;
+  }, [workouts]);
+
+  const dayStats = useMemo(() => {
+    const stats = new Map<string, DayStats>();
+    for (const [key, items] of workoutsByDay) {
+      const distanceKm = items.reduce(
+        (sum, w) => sum + Number(w.distance || 0) / 1000,
+        0
+      );
+      const movingTimeSec = items.reduce(
+        (sum, w) => sum + Number(w.movingTime || 0),
+        0
+      );
+      stats.set(key, { count: items.length, distanceKm, movingTimeSec });
+    }
+    return stats;
+  }, [workoutsByDay]);
+
+  const maxDistanceKm = useMemo(() => {
+    let max = 0;
+    for (const s of dayStats.values()) max = Math.max(max, s.distanceKm);
+    return max;
+  }, [dayStats]);
+
+  const levelFor = (distanceKm: number) => {
+    if (distanceKm <= 0) return 0;
+    if (!maxDistanceKm || maxDistanceKm <= 0) return 1;
+    return Math.min(4, Math.ceil((distanceKm / maxDistanceKm) * 4));
+  };
+
+  // Grade: colunas = semanas, 7 linhas = dias da semana (segunda a domingo).
+  const startOfYear = new Date(yearNum, 0, 1);
+  const endOfYear = new Date(yearNum, 11, 31);
+  const startWeekday = (startOfYear.getDay() + 6) % 7; // segunda = 0
+  const gridStart = new Date(startOfYear);
+  gridStart.setDate(gridStart.getDate() - startWeekday);
+
+  const weeks: Date[][] = [];
+  const cursor = new Date(gridStart);
+  while (cursor <= endOfYear) {
+    const week: Date[] = [];
+    for (let i = 0; i < 7; i++) {
+      week.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+
+  const todayKey = getSaoPauloDateKey(new Date());
+  const activeDays = dayStats.size;
+
+  return (
+    <TooltipProvider>
+      <Card className="w-full">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Activity className="size-4 text-muted-foreground" />
+              <CardTitle>Atividades por dia</CardTitle>
+            </div>
+            <Badge variant="outline">
+              {activeDays} dia{activeDays !== 1 ? "s" : ""} com treino
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0 pb-2">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between text-[10px] uppercase font-semibold text-subtle-foreground mb-1">
+              <span>Treinos de {year}</span>
+              <div className="flex items-center gap-2">
+                <span className="mr-1">Menos</span>
+                <div className="flex items-center gap-0.5">
+                  {[1, 2, 3, 4].map((l) => (
+                    <div
+                      key={l}
+                      className={`w-1.5 h-1.5 rounded ${HEATMAP_LEVELS[l]}`}
+                    />
+                  ))}
+                </div>
+                <span className="ml-1">Mais</span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <div className="min-w-[320px] grid grid-cols-[auto_1fr] items-start gap-2">
+                {/* R\u00f3tulos dos dias da semana (linhas) */}
+                <div className="flex flex-col gap-1.5 pr-1">
+                  {WEEKDAY_LABELS.map((label) => (
+                    <div
+                      key={label}
+                      className="text-[9px] text-center text-subtle-foreground font-medium"
+                    >
+                      {label}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Cada semana \u00e9 uma coluna de 7 c\u00e9lulas */}
+                <div
+                  className="grid gap-1.5"
+                  style={{
+                    gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 22px))`,
+                  }}
+                >
+                  {weeks.map((week) => (
+                    <div
+                      key={week[0].getTime()}
+                      className="flex flex-col gap-1.5"
+                    >
+                      {week.map((day) => (
+                        <HeatmapCell
+                          key={day.getTime()}
+                          day={day}
+                          workoutsByDay={workoutsByDay}
+                          dayStats={dayStats}
+                          levelFor={levelFor}
+                          todayKey={todayKey}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </TooltipProvider>
+  );
+}
+
+interface HeatmapCellProps {
+  day: Date;
+  workoutsByDay: Map<string, WorkoutSummaryItem[]>;
+  dayStats: Map<string, DayStats>;
+  levelFor: (distanceKm: number) => number;
+  todayKey: string;
+}
+
+function HeatmapCell({
+  day,
+  workoutsByDay,
+  dayStats,
+  levelFor,
+  todayKey,
+}: HeatmapCellProps) {
+  const dateKey = getSaoPauloDateKey(day);
+  const isToday = dateKey === todayKey;
+  const dayWorkouts = workoutsByDay.get(dateKey) ?? [];
+  const hasActivity = dayWorkouts.length > 0;
+  const stats = dayStats.get(dateKey);
+  const count = stats?.count ?? 0;
+  const distanceKm = stats?.distanceKm ?? 0;
+  const movingTimeSec = stats?.movingTimeSec ?? 0;
+  const level = levelFor(distanceKm);
+
+  const stravaUrl = `https://www.strava.com/activities/${dayWorkouts[0]?.id}`;
+  const dateBr = formatDateBr(dateKey);
+
+  return (
+    <>
+      <TooltipTrigger>
+        {hasActivity ? (
+          <Link
+            href={stravaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${dateBr}: ${count} treino(s), ${formatKm(
+              Math.round(distanceKm * 1000)
+            )}`}
+            className="block"
+          >
+            <div
+              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md transition-colors ${HEATMAP_LEVELS[level]} ${
+                isToday ? "ring-1 ring-ring" : ""
+              }`}
+            />
+          </Link>
+        ) : (
+          <div
+            className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md border border-transparent ${HEATMAP_LEVELS[level]}`}
+          />
+        )}
+      </TooltipTrigger>
+      <TooltipContent>
+        <div className="flex flex-col gap-1 text-xs leading-none">
+          <div className="flex items-center gap-1">
+            <span className="font-semibold text-foreground">{dateBr}</span>
+            {isToday && (
+              <span className="text-[10px] font-medium text-subtle-foreground">
+                (hoje)
+              </span>
+            )}
+          </div>
+          {count > 0 ? (
+            <>
+              <div className="flex items-center gap-1">
+                <Activity className="size-2.5 text-muted-foreground shrink-0" />
+                <span className="text-muted-foreground">
+                  {count} treino{count > 1 ? "s" : ""}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <MapPin className="size-2.5 text-muted-foreground shrink-0" />
+                <span className="text-muted-foreground">
+                  {formatKm(Math.round(distanceKm * 1000))}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Timer className="size-2.5 text-muted-foreground shrink-0" />
+                <span className="text-muted-foreground">
+                  {formatDuration(movingTimeSec)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="text-[10px] text-subtle-foreground">
+              Sem treino neste dia
+            </p>
+          )}
+        </div>
+      </TooltipContent>
+    </>
+  );
+}

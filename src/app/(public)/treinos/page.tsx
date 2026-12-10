@@ -73,6 +73,10 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
       .select({
         id: stravaWorkouts.id,
         name: stravaWorkouts.name,
+        distance: stravaWorkouts.distance,
+        averageSpeed: stravaWorkouts.averageSpeed,
+        movingTime: stravaWorkouts.movingTime,
+        startDate: stravaWorkouts.startDate,
       })
       .from(stravaWorkouts)
       .where(
@@ -98,6 +102,11 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
     maxMeters: Number(summaryRow?.maxMeters || 0),
     maxActivityId: maxActivityRow?.id ?? null,
     maxActivityName: maxActivityRow?.name ?? null,
+    maxActivityDistance:
+      maxActivityRow?.distance != null ? Number(maxActivityRow.distance) : null,
+    maxActivityAverageSpeed: maxActivityRow?.averageSpeed ?? null,
+    maxActivityMovingTime: maxActivityRow?.movingTime ?? null,
+    maxActivityStartDate: maxActivityRow?.startDate ?? null,
     metersByYear,
   };
 }
