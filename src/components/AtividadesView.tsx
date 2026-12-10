@@ -703,34 +703,6 @@ export function AtividadesView({
                   </div>
                 </div>
               </div>
-
-              {/* Recordes: Maior Pedal e Maior Corrida (1 item por linha, largura total) */}
-              <div className="divide-y divide-border">
-                <ModalityRecordListItem
-                  label="MAIOR PEDAL"
-                  icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
-                  isBike={true}
-                  distanceMeters={bikeData.maxActivityDistance}
-                  averageSpeed={bikeData.maxActivityAverageSpeed}
-                  elapsedTime={bikeData.maxActivityElapsedTime}
-                  totalElevationGain={bikeData.maxActivityTotalElevationGain}
-                  startDate={bikeData.maxActivityStartDate}
-                  activityId={bikeData.maxActivityId}
-                  activityName={bikeData.maxActivityName}
-                />
-                <ModalityRecordListItem
-                  label="MAIOR CORRIDA"
-                  icon={<Activity className="size-5 text-subtle-foreground shrink-0" />}
-                  isBike={false}
-                  distanceMeters={runData.maxActivityDistance}
-                  averageSpeed={runData.maxActivityAverageSpeed}
-                  elapsedTime={runData.maxActivityElapsedTime}
-                  totalElevationGain={runData.maxActivityTotalElevationGain}
-                  startDate={runData.maxActivityStartDate}
-                  activityId={runData.maxActivityId}
-                  activityName={runData.maxActivityName}
-                />
-              </div>
               {(() => {
                 const total = bikeData.totalMeters + runData.totalMeters || 1;
                 const bikePct = (bikeData.totalMeters / total) * 100;
@@ -817,6 +789,34 @@ export function AtividadesView({
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Bloco 3: Lista de Recordes (MAIOR PEDAL e MAIOR CORRIDA) */}
+            <div className="divide-y divide-border">
+              <ModalityRecordListItem
+                label="MAIOR PEDAL"
+                icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
+                isBike={true}
+                distanceMeters={bikeData.maxActivityDistance}
+                averageSpeed={bikeData.maxActivityAverageSpeed}
+                elapsedTime={bikeData.maxActivityElapsedTime}
+                totalElevationGain={bikeData.maxActivityTotalElevationGain}
+                startDate={bikeData.maxActivityStartDate}
+                activityId={bikeData.maxActivityId}
+                activityName={bikeData.maxActivityName}
+              />
+              <ModalityRecordListItem
+                label="MAIOR CORRIDA"
+                icon={<Activity className="size-5 text-subtle-foreground shrink-0" />}
+                isBike={false}
+                distanceMeters={runData.maxActivityDistance}
+                averageSpeed={runData.maxActivityAverageSpeed}
+                elapsedTime={runData.maxActivityElapsedTime}
+                totalElevationGain={runData.maxActivityTotalElevationGain}
+                startDate={runData.maxActivityStartDate}
+                activityId={runData.maxActivityId}
+                activityName={runData.maxActivityName}
+              />
             </div>
           </section>
         )}
