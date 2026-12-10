@@ -686,12 +686,14 @@ export function AtividadesView({
       </div>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
-        {/* TAB 1: INFORMAÇÕES (Distância total acumulada + Resumo do ano em 100% width) */}
+        {/* TAB 1: INFORMAÇÕES */}
         {activeSection === "informacoes" && (
           <section className="space-y-6">
-            {/* Bloco 1: Distância Total Acumulada (100% width) */}
-            <div className="w-full space-y-6">
-                            <div className="border-b border-border pb-6">
+            {/* Grid de 2 colunas no topo: Distância + Progresso | Resumo do ano */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Bloco 1: Distância Total Acumulada */}
+              <div className="space-y-6">
+                <div className="border-b border-border pb-6">
                 <div className="flex items-end gap-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
@@ -790,6 +792,7 @@ export function AtividadesView({
                 )}
               </div>
             </div>
+            </div> {/* fecha grid 2 colunas */}
 
             {/* Bloco 3: Lista de Recordes (MAIOR PEDAL e MAIOR CORRIDA) */}
             <div className="divide-y divide-border">
