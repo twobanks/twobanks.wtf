@@ -388,7 +388,7 @@ function ModalityRecordListItem({
         </span>
 
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground whitespace-nowrap">
             {recordLabel}
           </p>
           <p className={`font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue leading-none`}>
@@ -707,8 +707,8 @@ export function AtividadesView({
                 </div>
               </div>
 
-              {/* Recordes: Maior Pedal e Maior Corrida (itens de lista lado a lado) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Recordes: Maior Pedal e Maior Corrida (1 item por linha, largura total) */}
+              <div className="divide-y divide-border">
                 <ModalityRecordListItem
                   label="MAIOR PEDAL"
                   icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
