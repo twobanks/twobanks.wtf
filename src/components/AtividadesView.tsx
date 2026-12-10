@@ -355,7 +355,7 @@ function ModalityRecordListItem({
   totalElevationGain,
   startDate,
   activityId,
-  activityName,
+  _activityName,
 }: {
   label: string;
   icon: React.ReactNode;
@@ -366,74 +366,65 @@ function ModalityRecordListItem({
   totalElevationGain: number | null;
   startDate: string | null;
   activityId: string | null;
-  activityName: string | null;
+  _activityName: string | null;
 }) {
   const hasRecord = Boolean(activityId && distanceMeters && distanceMeters > 0);
   const stravaUrl = activityId
     ? `https://www.strava.com/activities/${activityId}`
     : null;
   const recordLabel = label.charAt(0) + label.slice(1).toLowerCase();
-  const title = activityName || recordLabel;
+  const title = recordLabel;
 
   return (
     <a
       href={stravaUrl || "#"}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col w-full gap-1.5 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border last:border-0"
+      className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border last:border-0"
       aria-label={hasRecord ? `Ver atividade ${title}` : undefined}
     >
-      {/* Linha superior: rótulo + título (esquerda) | distância (direita) */}
-      <div className="flex items-center justify-between gap-3 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="shrink-0">{icon}</span>
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground whitespace-nowrap">
-              {recordLabel}
-            </p>
-            <p className={`font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue leading-none`}>
-              {title}
-            </p>
-          </div>
-        </div>
-        <span className="font-bold text-foreground tabular-nums text-right shrink-0">
-          {hasRecord ? formatKm(distanceMeters ?? 0) : "0 km"}
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="p-2 rounded-xl border border-border bg-surface-1 text-white shrink-0">
+          {icon}
         </span>
+
+        <div className="min-w-0">
+          <p className="font-medium text-sm text-foreground truncate transition-colors leading-none">
+            {title}
+          </p>
+          <p className="inline-flex items-center gap-1 text-xs text-subtle-foreground mt-0.5">
+            <Calendar className="size-3 text-subtle-foreground" />
+            <span>{hasRecord ? formatDate(startDate || "") : "—"}</span>
+          </p>
+        </div>
       </div>
 
-      {/* Linha inferior: metadados espaçados (data | pace/velocidade | tempo | elevação) */}
-      <div className="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm shrink-0">
-        <span className="inline-flex items-center gap-1 text-subtle-foreground shrink-0">
-          <Calendar className="size-3 text-subtle-foreground shrink-0" />
-          <span className="shrink-0">
-            {hasRecord ? formatDate(startDate || "") : "—"}
-          </span>
+      <div className="flex items-center gap-3 sm:gap-5 shrink-0 text-xs sm:text-sm tabular-nums">
+        {/* Distância */}
+        <span className="font-semibold text-foreground w-18 sm:w-20 text-right">
+          {hasRecord ? formatKm(distanceMeters ?? 0) : "0 km"}
         </span>
-        <span className="inline-flex items-center gap-1 text-subtle-foreground shrink-0">
-          <MapPin className="size-3 text-subtle-foreground shrink-0" />
-          <span className="shrink-0">
-            {hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—"}
-          </span>
+
+        {/* Ritmo / Velocidade */}
+        <span className="inline-flex items-center justify-end gap-1 text-muted-foreground w-22 sm:w-26">
+          <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>{hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—"}</span>
         </span>
-        <span className="hidden sm:inline-flex items-center gap-1 text-subtle-foreground shrink-0">
-          <Timer className="size-3 text-subtle-foreground shrink-0" />
-          <span className="shrink-0">
-            {hasRecord ? formatDuration(elapsedTime) : "—"}
-          </span>
+
+        {/* Tempo decorrido */}
+        <span className="hidden sm:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+          <Timer className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>{hasRecord ? formatDuration(elapsedTime) : "—"}</span>
         </span>
-        <span className="hidden md:inline-flex items-center gap-1 text-subtle-foreground shrink-0">
-          <Mountain className="size-3 text-subtle-foreground shrink-0" />
-          <span className="shrink-0">
-            {hasRecord ? `+${Math.round(totalElevationGain ?? 0)} m` : "— m"}
-          </span>
+
+        {/* Elevação */}
+        <span className="hidden md:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+          <Mountain className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>+{hasRecord ? Math.round(totalElevationGain ?? 0) : "—"} m</span>
         </span>
-        {!hasRecord && (
-          <span className="text-xs text-muted-foreground shrink-0">
-            Sem registro
-          </span>
-        )}
+
         <ArrowUpRight
-          className={`size-3.5 text-subtle-foreground transition-colors shrink-0 ${
+          className={`size-4 text-subtle-foreground transition-colors shrink-0 ${
             hasRecord ? "group-hover:text-brand-blue" : "opacity-40"
           }`}
         />
@@ -689,9 +680,51 @@ export function AtividadesView({
         {/* TAB 1: INFORMAÇÕES */}
         {activeSection === "informacoes" && (
           <section className="space-y-6">
-            {/* Grid de 2 colunas no topo: Distância + Progresso | Resumo do ano */}
+            {/* Grid de 2 colunas no topo: Resumo do ano | Distância + Progresso */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Bloco 1: Distância Total Acumulada */}
+              {/* Bloco 1 (esquerda): Resumo do Ano Selecionado */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+                  Resumo de {selectedYear}
+                </h3>
+
+                <div className="divide-y divide-border border-y border-border">
+                  {modality !== "corrida" && (
+                    <div className="py-4 flex items-center justify-between">
+                      <span className="text-sm font-medium text-subtle-foreground">
+                        Pedalando em {selectedYear}
+                      </span>
+                      <span className="text-lg font-bold tabular-nums text-foreground">
+                        {formatKm(selectedYearBikeMeters)}
+                      </span>
+                    </div>
+                  )}
+
+                  {modality !== "bike" && (
+                    <div className="py-4 flex items-center justify-between">
+                      <span className="text-sm font-medium text-subtle-foreground">
+                        Correndo em {selectedYear}
+                      </span>
+                      <span className="text-lg font-bold tabular-nums text-foreground">
+                        {formatKm(selectedYearRunMeters)}
+                      </span>
+                    </div>
+                  )}
+
+                  {modality === "todas" && (
+                    <div className="py-4 flex items-center justify-between">
+                      <span className="text-sm font-semibold text-foreground">
+                        Total em {selectedYear}
+                      </span>
+                      <span className="text-xl font-bold tabular-nums text-brand-blue">
+                        {formatKm(selectedYearTotalMeters)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Bloco 2 (direita): Distância Total Acumulada + progresso */}
               <div className="space-y-6">
                 <div className="border-b border-border pb-6">
                 <div className="flex items-end gap-4">
@@ -751,51 +784,11 @@ export function AtividadesView({
               })()}
             </div>
 
-            {/* Bloco 2: Resumo do Ano Selecionado (100% width) */}
-            <div className="w-full space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
-                Resumo de {selectedYear}
-              </h3>
-
-              <div className="divide-y divide-border border-y border-border">
-                {modality !== "corrida" && (
-                  <div className="py-4 flex items-center justify-between">
-                    <span className="text-sm font-medium text-subtle-foreground">
-                      Pedalando em {selectedYear}
-                    </span>
-                    <span className="text-lg font-bold tabular-nums text-foreground">
-                      {formatKm(selectedYearBikeMeters)}
-                    </span>
-                  </div>
-                )}
-
-                {modality !== "bike" && (
-                  <div className="py-4 flex items-center justify-between">
-                    <span className="text-sm font-medium text-subtle-foreground">
-                      Correndo em {selectedYear}
-                    </span>
-                    <span className="text-lg font-bold tabular-nums text-foreground">
-                      {formatKm(selectedYearRunMeters)}
-                    </span>
-                  </div>
-                )}
-
-                {modality === "todas" && (
-                  <div className="py-4 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">
-                      Total em {selectedYear}
-                    </span>
-                    <span className="text-xl font-bold tabular-nums text-brand-blue">
-                      {formatKm(selectedYearTotalMeters)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
             </div> {/* fecha grid 2 colunas */}
 
+
             {/* Bloco 3: Lista de Recordes (MAIOR PEDAL e MAIOR CORRIDA) */}
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border rounded-xl border bg-surface-1 overflow-hidden">
               <ModalityRecordListItem
                 label="MAIOR PEDAL"
                 icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
@@ -806,7 +799,7 @@ export function AtividadesView({
                 totalElevationGain={bikeData.maxActivityTotalElevationGain}
                 startDate={bikeData.maxActivityStartDate}
                 activityId={bikeData.maxActivityId}
-                activityName={bikeData.maxActivityName}
+                _activityName={bikeData.maxActivityName}
               />
               <ModalityRecordListItem
                 label="MAIOR CORRIDA"
@@ -818,7 +811,7 @@ export function AtividadesView({
                 totalElevationGain={runData.maxActivityTotalElevationGain}
                 startDate={runData.maxActivityStartDate}
                 activityId={runData.maxActivityId}
-                activityName={runData.maxActivityName}
+                _activityName={runData.maxActivityName}
               />
             </div>
           </section>
