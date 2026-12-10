@@ -372,6 +372,7 @@ function ModalityRecordListItem({
   const stravaUrl = activityId
     ? `https://www.strava.com/activities/${activityId}`
     : null;
+  const recordLabel = label.charAt(0) + label.slice(1).toLowerCase();
 
   return (
     <a
@@ -379,7 +380,7 @@ function ModalityRecordListItem({
       target="_blank"
       rel="noopener noreferrer"
       className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border last:border-0"
-      aria-label={hasRecord ? `Ver atividade ${activityName || label}` : undefined}
+      aria-label={hasRecord ? `Ver atividade ${activityName || recordLabel}` : undefined}
     >
       <div className="flex items-center gap-3 min-w-0">
         <span className="p-2 rounded-xl border border-border bg-surface-1 text-white shrink-0">
@@ -387,8 +388,11 @@ function ModalityRecordListItem({
         </span>
 
         <div className="min-w-0">
-          <p className={`font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue`}>
-            {hasRecord ? activityName || label : label}
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
+            {recordLabel}
+          </p>
+          <p className={`font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue leading-none`}>
+            {hasRecord ? activityName || recordLabel : recordLabel}
           </p>
           <p className="inline-flex items-center gap-1 text-xs text-subtle-foreground mt-0.5">
             <Calendar className="size-3 text-subtle-foreground" />
@@ -401,35 +405,35 @@ function ModalityRecordListItem({
 
       <div className="flex items-center gap-3 sm:gap-5 shrink-0 text-xs sm:text-sm tabular-nums">
         {/* Distância */}
-        <span className="font-semibold text-foreground w-18 sm:w-20 text-right">
+        <span className="font-semibold text-foreground w-18 sm:w-20 text-right shrink-0">
           {hasRecord ? formatKm(distanceMeters ?? 0) : "0 km"}
         </span>
 
         {/* Ritmo / Velocidade */}
-        <span className="inline-flex items-center justify-end gap-1 text-muted-foreground w-22 sm:w-26">
+        <span className="inline-flex items-center justify-end gap-1 text-muted-foreground w-22 sm:w-26 shrink-0">
           <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>
+          <span className="shrink-0">
             {hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—"}
           </span>
         </span>
 
         {/* Tempo decorrido */}
-        <span className="hidden sm:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+        <span className="hidden sm:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20 shrink-0">
           <Timer className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>
+          <span className="shrink-0">
             {hasRecord ? formatDuration(elapsedTime) : "—"}
           </span>
         </span>
 
         {/* Elevação */}
-        <span className="hidden md:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+        <span className="hidden md:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20 shrink-0">
           <Mountain className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>
+          <span className="shrink-0">
             {hasRecord ? `+${Math.round(totalElevationGain ?? 0)} m` : "— m"}
           </span>
         </span>
 
-        {!hasRecord && <span className="text-xs text-muted-foreground">Sem registro</span>}
+        {!hasRecord && <span className="text-xs text-muted-foreground shrink-0">Sem registro</span>}
 
         <ArrowUpRight
           className={`size-4 text-subtle-foreground transition-colors shrink-0 ${
