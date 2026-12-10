@@ -10,15 +10,7 @@ import {
   WorkoutSummaryItem,
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
-import Link from "next/link";
 import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
 import {
   ArrowUpRight,
   Activity,
@@ -47,6 +39,8 @@ export interface ModalityDataset {
   maxActivityDistance: number | null;
   maxActivityAverageSpeed: string | null;
   maxActivityMovingTime: number | null;
+  maxActivityElapsedTime: number | null;
+  maxActivityTotalElevationGain: number | null;
   maxActivityStartDate: string | null;
   metersByYear: Record<string, number>;
 }
@@ -346,18 +340,19 @@ function ActivityRowItem({
 }
 
 /**
- * Card de recorde de uma modalidade (MAIOR PEDAL / MAIOR CORRIDA).
- * Segue o mesmo padrão visual das linhas de atividade (Card, Badge, ícones,
- * métricas com distância / ritmo-velocidade / tempo / data) e link de acesso
- * direto à atividade no Strava.
+ * Item de lista de recorde de uma modalidade (MAIOR PEDAL / MAIOR CORRIDA).
+ * Segue o mesmo padrão visual das linhas de atividade/pr
+ * ovas (ActivityRowItem): item clicável com ícone, nome, métricas à direita
+ * e link direto para a atividade no Strava.
  */
-function ModalityRecordCard({
+function ModalityRecordListItem({
   label,
   icon,
   isBike,
   distanceMeters,
   averageSpeed,
-  movingTime,
+  elapsedTime,
+  totalElevationGain,
   startDate,
   activityId,
   activityName,
@@ -367,81 +362,82 @@ function ModalityRecordCard({
   isBike: boolean;
   distanceMeters: number | null;
   averageSpeed: string | null;
-  movingTime: number | null;
+  elapsedTime: number | null;
+  totalElevationGain: number | null;
   startDate: string | null;
   activityId: string | null;
   activityName: string | null;
 }) {
   const hasRecord = Boolean(activityId && distanceMeters && distanceMeters > 0);
+  const stravaUrl = activityId
+    ? `https://www.strava.com/activities/${activityId}`
+    : null;
 
   return (
-    <Card className="w-full flex flex-col h-full">
-      <CardHeader className="pb-1 grid grid-cols-2 gap-4 items-start">
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-wider">
-            {label}
-          </Badge>
+    <a
+      href={stravaUrl || "#"}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border last:border-0"
+      aria-label={hasRecord ? `Ver atividade ${activityName || label}` : undefined}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="p-2 rounded-xl border border-border bg-surface-1 text-white shrink-0">
           {icon}
-        </div>
-        <div className="self-end md:self-center text-right md:text-left">
-          {hasRecord ? (
-            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-foreground">
-              {formatKm(distanceMeters ?? 0)}
-            </p>
-          ) : (
-            <p className="text-2xl sm:text-3xl font-bold tabular-nums text-muted-foreground">
-              0 km
-            </p>
-          )}
-        </div>
-      </CardHeader>
+        </span>
 
-      <CardContent className="pt-0">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
-          {hasRecord ? (
-            <>
-              <div className="flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
-                <span className="font-semibold text-foreground">
-                  {formatPaceOrSpeed(averageSpeed, isBike)}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Timer className="size-3.5 text-subtle-foreground shrink-0" />
-                <span className="font-semibold text-foreground">
-                  {formatDuration(movingTime)}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Calendar className="size-3.5 text-subtle-foreground shrink-0" />
-                <span className="font-semibold text-foreground">
-                  {formatDate(startDate || "")}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="col-span-3 py-4 text-center text-xs text-subtle-foreground">
-              Sem registro de {label.toLowerCase()}
-            </div>
-          )}
+        <div className="min-w-0">
+          <p className={`font-medium text-sm text-foreground truncate transition-colors group-hover:text-brand-blue`}>
+            {hasRecord ? activityName || label : label}
+          </p>
+          <p className="inline-flex items-center gap-1 text-xs text-subtle-foreground mt-0.5">
+            <Calendar className="size-3 text-subtle-foreground" />
+            <span>
+              {hasRecord ? formatDate(startDate || "") : "—"}
+            </span>
+          </p>
         </div>
-      </CardContent>
+      </div>
 
-      {hasRecord && activityId ? (
-        <CardFooter>
-          <Link
-            href={`https://www.strava.com/activities/${activityId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Ver atividade ${activityName || label}`}
-            title={`Ver atividade: ${activityName || label}`}
-            className="w-full inline-flex items-center justify-center gap-1 text-xs sm:text-sm font-medium text-brand-blue hover:text-brand-blue/90 underline-offset-4 hover:underline"
-          >
-            Ver atividade <ArrowUpRight className="size-3.5" />
-          </Link>
-        </CardFooter>
-      ) : null}
-    </Card>
+      <div className="flex items-center gap-3 sm:gap-5 shrink-0 text-xs sm:text-sm tabular-nums">
+        {/* Distância */}
+        <span className="font-semibold text-foreground w-18 sm:w-20 text-right">
+          {hasRecord ? formatKm(distanceMeters ?? 0) : "0 km"}
+        </span>
+
+        {/* Ritmo / Velocidade */}
+        <span className="inline-flex items-center justify-end gap-1 text-muted-foreground w-22 sm:w-26">
+          <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>
+            {hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—"}
+          </span>
+        </span>
+
+        {/* Tempo decorrido */}
+        <span className="hidden sm:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+          <Timer className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>
+            {hasRecord ? formatDuration(elapsedTime) : "—"}
+          </span>
+        </span>
+
+        {/* Elevação */}
+        <span className="hidden md:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
+          <Mountain className="size-3.5 text-subtle-foreground shrink-0" />
+          <span>
+            {hasRecord ? `+${Math.round(totalElevationGain ?? 0)} m` : "— m"}
+          </span>
+        </span>
+
+        {!hasRecord && <span className="text-xs text-muted-foreground">Sem registro</span>}
+
+        <ArrowUpRight
+          className={`size-4 text-subtle-foreground transition-colors shrink-0 ${
+            hasRecord ? "group-hover:text-brand-blue" : "opacity-40"
+          }`}
+        />
+      </div>
+    </a>
   );
 }
 
@@ -707,26 +703,28 @@ export function AtividadesView({
                 </div>
               </div>
 
-              {/* Recordes: Maior Pedal e Maior Corrida (cards lado a lado) */}
+              {/* Recordes: Maior Pedal e Maior Corrida (itens de lista lado a lado) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <ModalityRecordCard
+                <ModalityRecordListItem
                   label="MAIOR PEDAL"
                   icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
                   isBike={true}
                   distanceMeters={bikeData.maxActivityDistance}
                   averageSpeed={bikeData.maxActivityAverageSpeed}
-                  movingTime={bikeData.maxActivityMovingTime}
+                  elapsedTime={bikeData.maxActivityElapsedTime}
+                  totalElevationGain={bikeData.maxActivityTotalElevationGain}
                   startDate={bikeData.maxActivityStartDate}
                   activityId={bikeData.maxActivityId}
                   activityName={bikeData.maxActivityName}
                 />
-                <ModalityRecordCard
+                <ModalityRecordListItem
                   label="MAIOR CORRIDA"
                   icon={<Activity className="size-5 text-subtle-foreground shrink-0" />}
                   isBike={false}
                   distanceMeters={runData.maxActivityDistance}
                   averageSpeed={runData.maxActivityAverageSpeed}
-                  movingTime={runData.maxActivityMovingTime}
+                  elapsedTime={runData.maxActivityElapsedTime}
+                  totalElevationGain={runData.maxActivityTotalElevationGain}
                   startDate={runData.maxActivityStartDate}
                   activityId={runData.maxActivityId}
                   activityName={runData.maxActivityName}

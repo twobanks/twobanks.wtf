@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  Tooltip,
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
@@ -181,9 +182,9 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
               <div className="min-w-[320px] grid grid-cols-[auto_1fr] items-start gap-2">
                 {/* R\u00f3tulos dos dias da semana (linhas) */}
                 <div className="flex flex-col gap-1.5 pr-1">
-                  {WEEKDAY_LABELS.map((label) => (
+                  {WEEKDAY_LABELS.map((label, idx) => (
                     <div
-                      key={label}
+                      key={`weekday-${idx}`}
                       className="text-[9px] text-center text-subtle-foreground font-medium"
                     >
                       {label}
@@ -254,7 +255,7 @@ function HeatmapCell({
   const dateBr = formatDateBr(dateKey);
 
   return (
-    <>
+    <Tooltip>
       <TooltipTrigger>
         {hasActivity ? (
           <Link
@@ -316,6 +317,6 @@ function HeatmapCell({
           )}
         </div>
       </TooltipContent>
-    </>
+    </Tooltip>
   );
 }

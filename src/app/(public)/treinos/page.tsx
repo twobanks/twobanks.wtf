@@ -76,6 +76,8 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
         distance: stravaWorkouts.distance,
         averageSpeed: stravaWorkouts.averageSpeed,
         movingTime: stravaWorkouts.movingTime,
+        elapsedTime: stravaWorkouts.elapsedTime,
+        totalElevationGain: stravaWorkouts.totalElevationGain,
         startDate: stravaWorkouts.startDate,
       })
       .from(stravaWorkouts)
@@ -106,6 +108,12 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
       maxActivityRow?.distance != null ? Number(maxActivityRow.distance) : null,
     maxActivityAverageSpeed: maxActivityRow?.averageSpeed ?? null,
     maxActivityMovingTime: maxActivityRow?.movingTime ?? null,
+    maxActivityElapsedTime:
+      maxActivityRow?.elapsedTime != null ? Number(maxActivityRow.elapsedTime) : null,
+    maxActivityTotalElevationGain:
+      maxActivityRow?.totalElevationGain != null
+        ? Number(maxActivityRow.totalElevationGain)
+        : null,
     maxActivityStartDate: maxActivityRow?.startDate ?? null,
     metersByYear,
   };
