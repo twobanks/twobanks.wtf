@@ -114,16 +114,18 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
     return stats;
   }, [workoutsByDay]);
 
-  const maxDistanceKm = useMemo(() => {
+  // Máximo de atividades em um único dia no ano (escala baseada em contagem/frequência).
+  const maxCount = useMemo(() => {
     let max = 0;
-    for (const s of dayStats.values()) max = Math.max(max, s.distanceKm);
+    for (const s of dayStats.values()) max = Math.max(max, s.count);
     return max;
   }, [dayStats]);
 
-  const levelFor = (distanceKm: number) => {
-    if (distanceKm <= 0) return 0;
-    if (!maxDistanceKm || maxDistanceKm <= 0) return 1;
-    return Math.min(4, Math.ceil((distanceKm / maxDistanceKm) * 4));
+  // Nível baseado na contagem de atividades do dia (frequência), normalizada pelo máximo do ano.
+  const levelFor = (count: number) => {
+    if (count <= 0) return 0;
+    if (!maxCount || maxCount <= 0) return 1;
+    return Math.min(4, Math.ceil((count / maxCount) * 4));
   };
 
   // Grade: colunas = semanas, 7 linhas = dias da semana (segunda a domingo).
@@ -147,16 +149,19 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
   const todayKey = getSaoPauloDateKey(new Date());
   const activeDays = dayStats.size;
 
-  // Rótulos dos meses alinhados à semana do ano em que cada mês começa.
-  // Coluna 1 é reservada aos rótulos dos dias da semana, portanto as semanas
-  // começam na coluna 2 do grid.
+  // Rótulos dos meses: apenas os que pertencem ao ano selecionado,
+  // alinhados à coluna da semana em que o mês começa.
   const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
   const monthLabels: { label: string; col: number }[] = [];
   let lastMonth = -1;
   weeks.forEach((week, weekIdx) => {
     week.forEach((day) => {
       const m = day.getMonth();
-      if (m !== lastMonth) {
+      const d = day.getDate();
+      // Só considera o rótulo se o dia pertence ao ano selecionado
+      // e está nos primeiros 7 dias do mês (início da semana de calendário).
+      if (day.getFullYear() !== yearNum) return;
+      if (m !== lastMonth && d <= 7) {
         monthLabels.push({ label: MONTH_LABELS[m], col: weekIdx + 2 });
         lastMonth = m;
       }
@@ -201,7 +206,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                  Sem overflow-x-auto; as colunas encolhem proporcionalmente
                  mas respeitam o tamanho mínimo das células. */}
             <div
-              className="grid gap-[3px] min-w-0"
+              className="grid gap-[2px] min-w-0"
               style={{
                 gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))`,
               }}
@@ -257,7 +262,7 @@ interface HeatmapCellProps {
   day: Date;
   workoutsByDay: Map<string, WorkoutSummaryItem[]>;
   dayStats: Map<string, DayStats>;
-  levelFor: (distanceKm: number) => number;
+  levelFor: (count: number) => number;
   todayKey: string;
 }
 
@@ -276,7 +281,7 @@ function HeatmapCell({
   const count = stats?.count ?? 0;
   const distanceKm = stats?.distanceKm ?? 0;
   const movingTimeSec = stats?.movingTimeSec ?? 0;
-  const level = levelFor(distanceKm);
+  const level = levelFor(count);
 
   const stravaUrl = `https://www.strava.com/activities/${dayWorkouts[0]?.id}`;
   const dateBr = formatDateBr(dateKey);
