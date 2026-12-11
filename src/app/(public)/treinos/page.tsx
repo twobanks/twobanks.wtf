@@ -59,15 +59,15 @@ const safeDistanceMeters = sql<number>`
 `;
 
 async function getModalityDataset(types: string[], userId: string): Promise<ModalityDataset> {
-  // Query 1: resumo total + maior distância + breakdown por ano em uma só passagem,
-  // usando window functions (SUM OVER / MAX OVER) para evitar varreduras duplicadas.
+  // Query 1: resumo total + maior distância + breakdown por ano em uma só passagem.
+  // Usa uma CTE para agregar por ano primeiro (respeitando GROUP BY) e depois
+  // aplica window functions sobre o resultado já agregado, evitando a violação
+  // de GROUP BY do PostgreSQL que ocorria ao usar MAX(coluna) OVER () direto.
   // Usa safeDistanceMeters para não quebrar em valores não numéricos de `distance`.
-  const aggregated = await db
+  const yearly = db
     .select({
       year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`,
-      meters: sql<number>`COALESCE(SUM(${safeDistanceMeters}), 0)`,
-      totalMeters: sql<number>`COALESCE(SUM(SUM(${safeDistanceMeters})) OVER (), 0)`,
-      maxMeters: sql<number>`COALESCE(MAX(${safeDistanceMeters}) OVER (), 0)`,
+      meters: sql<number>`SUM(${safeDistanceMeters})`,
     })
     .from(stravaWorkouts)
     .where(
@@ -76,7 +76,18 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
         eq(stravaWorkouts.userId, userId)
       )
     )
-    .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`);
+    .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`)
+    .as('yearly');
+
+  const aggregated = await db
+    .with(yearly)
+    .select({
+      year: yearly.year,
+      meters: yearly.meters,
+      totalMeters: sql<number>`COALESCE(SUM(${yearly.meters}) OVER (), 0)`,
+      maxMeters: sql<number>`COALESCE(MAX(${yearly.meters}) OVER (), 0)`,
+    })
+    .from(yearly);
 
   // Query 2: atividade de maior distância (ORDER BY + LIMIT 1).
   // Ordena pela expressão segura para não falhar em valores não numéricos.
