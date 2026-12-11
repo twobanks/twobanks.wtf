@@ -236,7 +236,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
             <div
               className="grid gap-1 min-w-0"
               style={{
-                gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 11px))`,
+                gridTemplateColumns: `minmax(0, 18px) repeat(${weeks.length}, minmax(0, 11px))`,
               }}
             >
               {/* Cabeçalho dos meses (linha 1) alinhado à semana de início de cada mês */}
@@ -255,7 +255,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                 <Fragment key={`weekday-row-${dayIdx}`}>
                   <div
                     key={`weekday-${dayIdx}`}
-                    className="text-[9px] text-center text-subtle-foreground font-medium"
+                    className="text-[9px] text-center text-subtle-foreground font-medium pr-2"
                     style={{ gridColumn: 1, gridRow: dayIdx + 2 }}
                   >
                     {label}
@@ -343,12 +343,12 @@ function HeatmapCell({
           )}
         </div>
       </TooltipTrigger>
-      <TooltipContent>
+      <TooltipContent className="bg-popover border border-border text-popover-foreground">
         <div className="flex flex-col gap-1 text-xs leading-none">
           <div className="flex items-center gap-1">
-            <span className="font-semibold text-foreground">{dateBr}</span>
+            <span className="font-semibold text-popover-foreground">{dateBr}</span>
             {isToday && (
-              <span className="text-[10px] font-medium text-subtle-foreground">
+              <span className="text-[10px] font-medium text-popover-foreground/70">
                 (hoje)
               </span>
             )}
@@ -356,36 +356,36 @@ function HeatmapCell({
           {count > 0 ? (
             <>
               <div className="flex items-center gap-1">
-                <Activity className="size-2.5 text-muted-foreground shrink-0" />
-                <span className="text-muted-foreground">
+                <Activity className="size-2.5 text-popover-foreground/70 shrink-0" />
+                <span className="text-popover-foreground/80">
                   {count} treino{count > 1 ? "s" : ""}
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="font-medium text-foreground truncate">
+                <span className="font-medium text-popover-foreground truncate">
                   {dayWorkouts[0]?.name ?? "Atividade"}
                 </span>
                 {dayWorkouts[0]?.type && (
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[10px] text-popover-foreground/70">
                     &middot; {dayWorkouts[0].type}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <MapPin className="size-2.5 text-muted-foreground shrink-0" />
-                <span className="text-muted-foreground">
+                <MapPin className="size-2.5 text-popover-foreground/70 shrink-0" />
+                <span className="text-popover-foreground/80">
                   {formatKm(Math.round(distanceKm * 1000))}
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <Timer className="size-2.5 text-muted-foreground shrink-0" />
-                <span className="text-muted-foreground">
+                <Timer className="size-2.5 text-popover-foreground/70 shrink-0" />
+                <span className="text-popover-foreground/80">
                   {formatDuration(movingTimeSec)}
                 </span>
               </div>
             </>
           ) : (
-            <p className="text-[10px] text-subtle-foreground">
+            <p className="text-[10px] text-popover-foreground/70">
               Sem treino neste dia
             </p>
           )}
