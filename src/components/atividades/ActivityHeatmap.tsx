@@ -82,9 +82,14 @@ interface DayStats {
 interface ActivityHeatmapProps {
   workouts: WorkoutSummaryItem[];
   year: string;
+  modality?: "todas" | "bike" | "corrida";
 }
 
-export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
+export function ActivityHeatmap({
+  workouts,
+  year,
+  modality = "todas",
+}: ActivityHeatmapProps) {
   const yearNum = Number(year) || new Date().getFullYear();
 
   // Agrupa treinos por dia no fuso America/Sao_Paulo.
@@ -142,20 +147,43 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
   const dayStats = dayStatsResult.stats;
   const modalityYearCounts = dayStatsResult.modalityYearCounts;
 
-  // Frequência anual por modalidade. A modalidade mais praticada no ano
-  // recebe o tom azul mais escuro; as menos frequentes, tons mais claros.
+  // Frequência anual por modalidade (apenas quando modality === "todas").
+  // A modalidade mais praticada no ano recebe o tom azul mais escuro;
+  // as menos frequentes, tons mais claros.
   const modalityEntries = Object.entries(modalityYearCounts).sort(
     (a, b) => b[1] - a[1]
   );
   const maxModalityCount =
     modalityEntries.length > 0 ? modalityEntries[0][1] : 0;
 
-  // Nível baseado na frequência anual da modalidade dominante do dia.
-  const levelFor = (modality: string | null) => {
-    if (!modality) return 0;
-    const count = modalityYearCounts[modality] || 0;
-    if (count <= 0 || !maxModalityCount) return 1;
-    return Math.min(4, Math.ceil((count / maxModalityCount) * 4));
+  // Máximo de treinos em um único dia (para escala quando uma
+  // modalidade específica está selecionada).
+  const maxDayCount = useMemo(() => {
+    let max = 0;
+    for (const s of dayStats.values()) max = Math.max(max, s.count);
+    return max;
+  }, [dayStats]);
+
+  // Nível de intensidade para cada célula do heatmap.
+  // - modality === "todas": escala pela frequência anual da modalidade
+  //   dominante do dia (tom mais escuro = modalidade mais praticada no ano).
+  // - modality === "bike" | "corrida": escala pelo count de treinos do
+  //   próprio dia (já filtrado pela modalidade no componente pai).
+  const levelFor = (
+    mod: string | null,
+    dayCount: number
+  ) => {
+    if (!mod) return 0;
+
+    if (modality === "todas") {
+      const count = modalityYearCounts[mod] || 0;
+      if (count <= 0 || !maxModalityCount) return 1;
+      return Math.min(4, Math.ceil((count / maxModalityCount) * 4));
+    }
+
+    // Modalidade específica selecionada: escala pelo count do dia.
+    if (dayCount <= 0 || !maxDayCount) return 1;
+    return Math.min(4, Math.ceil((dayCount / maxDayCount) * 4));
   };
 
   // Grade: colunas = semanas, 7 linhas = dias da semana (segunda a domingo).
@@ -304,7 +332,7 @@ interface HeatmapCellProps {
   day: Date;
   workoutsByDay: Map<string, WorkoutSummaryItem[]>;
   dayStats: Map<string, DayStats>;
-  levelFor: (modality: string | null) => number;
+  levelFor: (mod: string | null, dayCount: number) => number;
   todayKey: string;
 }
 
@@ -323,7 +351,7 @@ function HeatmapCell({
   const count = stats?.count ?? 0;
   const distanceKm = stats?.distanceKm ?? 0;
   const movingTimeSec = stats?.movingTimeSec ?? 0;
-  const level = levelFor(stats?.dominantModality ?? null);
+  const level = levelFor(stats?.dominantModality ?? null, count);
 
   const dateBr = formatDateBr(dateKey);
 

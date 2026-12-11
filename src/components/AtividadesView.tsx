@@ -100,6 +100,8 @@ const MODALITY_OPTIONS: {
   { key: "corrida", label: "Correndo", type: "Run" },
 ];
 
+const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
+
 function isBikeType(type: string | null) {
   if (!type) return false;
   if (BIKE_TYPES.includes(type)) return true;
@@ -436,10 +438,19 @@ export function AtividadesView({
   // corrente reusa os já carregados pelo servidor; outro ano usa o último
   // resultado buscado (ou fallback enquanto carrega).
   const heatmapWorkouts = useMemo(() => {
-    if (selectedYear === currentYear) return allWorkouts;
-    if (fetchedYear === selectedYear && fetchedWorkouts) return fetchedWorkouts;
-    return allWorkouts;
-  }, [selectedYear, currentYear, allWorkouts, fetchedYear, fetchedWorkouts]);
+    const workoutsForYear =
+      selectedYear === currentYear
+        ? allWorkouts
+        : fetchedYear === selectedYear && fetchedWorkouts
+          ? fetchedWorkouts
+          : allWorkouts;
+
+    // Aplica o filtro de modalidade quando não é "todas".
+    if (modality === "todas") return workoutsForYear;
+    const types =
+      modality === "bike" ? BIKE_TYPES : modality === "corrida" ? RUN_TYPES : [];
+    return workoutsForYear.filter((w) => types.includes(w.type ?? ""));
+  }, [selectedYear, currentYear, allWorkouts, fetchedYear, fetchedWorkouts, modality]);
   const [workoutsPage, setWorkoutsPage] =
     useState<PaginatedWorkoutsResult>(initialWorkoutsPage);
   const [raceWorkouts, setRaceWorkouts] =
@@ -941,7 +952,7 @@ export function AtividadesView({
 
             {/* Heatmap de atividades realizado (estilo GitHub) */}
             <div className="w-full">
-              <ActivityHeatmap workouts={heatmapWorkouts} year={selectedYear} />
+              <ActivityHeatmap workouts={heatmapWorkouts} year={selectedYear} modality={modality} />
             </div>
 
             <div
