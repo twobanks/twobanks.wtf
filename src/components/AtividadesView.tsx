@@ -349,7 +349,7 @@ function ModalityRecordCard({
 
   return (
     <Card surface={1} className="overflow-hidden p-0 rounded-xl">
-      <CardContent className="pt-0 pb-0">
+      <CardContent className="px-0 pt-0 pb-0">
         {/* Rota do percurso no topo: full-bleed 100% largura, sem borda, encosta no topo do card */}
         <RoutePolyline
           mapPolyline={mapPolyline}
@@ -366,12 +366,12 @@ function ModalityRecordCard({
             <ModalityIcon type={type} className="size-5 shrink-0" />
           </div>
 
-          {/* Métricas da atividade */}
-          <div className="space-y-2">
+          {/* Métricas da atividade (lista com apenas bordas superior e inferior) */}
+          <div className="divide-y divide-border border-y border-border">
             {metricRows.map((row) => (
               <div
                 key={row.label}
-                className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-border/60 bg-surface-1/50"
+                className="flex items-center justify-between gap-2 px-0 py-2.5"
               >
                 <div className="flex items-center gap-1.5">
                   {row.icon}
@@ -756,7 +756,7 @@ export function AtividadesView({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Bloco 1: Distância Total Acumulada + progresso */}
               <Card surface={1} className="p-4">
-                <CardContent className="pt-0 pb-0">
+                <CardContent className="px-0 pt-0 pb-0">
                   <div className="flex items-end gap-4 mb-6">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -821,7 +821,7 @@ export function AtividadesView({
 
               {/* Bloco 2: Resumo do Ano Selecionado */}
               <Card surface={1} className="p-4">
-                <CardContent className="pt-0 pb-0">
+                <CardContent className="px-0 pt-0 pb-0">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-4">
                     Resumo de {selectedYear}
                   </h3>
