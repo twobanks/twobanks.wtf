@@ -152,6 +152,13 @@ export async function fetchWorkoutsPage({
  * Busca TODAS as atividades de um usuário para um ano específico, sem paginação.
  * Usado pelo ActivityHeatmap para agrupar por dia independente da página.
  */
+/**
+ * Busca TODAS as atividades de um usuário para um ano específico, sem paginação.
+ * Usado pelo ActivityHeatmap para agrupar por dia independente da página.
+ *
+ * Seleciona apenas os campos consumidos pelo heatmap (id, startDate, distance,
+ * movingTime) para evitar trazer colunas desnecessárias.
+ */
 export async function fetchAllWorkoutsForYear({
   year,
   userId,
@@ -167,12 +174,8 @@ export async function fetchAllWorkoutsForYear({
   const rows = await db
     .select({
       id: stravaWorkouts.id,
-      name: stravaWorkouts.name,
-      type: stravaWorkouts.type,
       distance: stravaWorkouts.distance,
       movingTime: stravaWorkouts.movingTime,
-      averageSpeed: stravaWorkouts.averageSpeed,
-      totalElevationGain: stravaWorkouts.totalElevationGain,
       startDate: stravaWorkouts.startDate,
     })
     .from(stravaWorkouts)
@@ -188,21 +191,23 @@ export async function fetchAllWorkoutsForYear({
 
   return rows.map((row) => ({
     id: row.id,
-    name: row.name,
-    type: row.type,
+    name: "",
+    type: null,
     distance: row.distance,
     movingTime: row.movingTime,
-    averageSpeed: row.averageSpeed,
-    totalElevationGain: row.totalElevationGain,
+    averageSpeed: null,
+    totalElevationGain: null,
     startDate: row.startDate,
   }));
 }
 
 export async function fetchRaceWorkouts({
   tab = "todas",
+  year,
   userId,
 }: {
   tab?: TabType;
+  year?: string;
   userId: string;
 }): Promise<RaceWorkoutItem[]> {
   const typesFilter =
@@ -212,6 +217,18 @@ export async function fetchRaceWorkouts({
         ? RUN_TYPES
         : [...BIKE_TYPES, ...RUN_TYPES];
 
+  const conditions = [inArray(stravaWorkouts.type, typesFilter), eq(stravaWorkouts.userId, userId)];
+
+  if (year) {
+    const startOfYear = `${year}-01-01`;
+    const endOfYear = `${Number(year) + 1}-01-01`;
+    conditions.push(
+      sql`${stravaWorkouts.startDate} >= ${startOfYear}`,
+      sql`${stravaWorkouts.startDate} < ${endOfYear}`,
+    );
+  }
+
+  // Consulta inicial: apenas campos leves (sem JSONB pesado) para listagem.
   const rows = await db
     .select({
       id: stravaWorkouts.id,
@@ -222,15 +239,47 @@ export async function fetchRaceWorkouts({
       averageSpeed: stravaWorkouts.averageSpeed,
       totalElevationGain: stravaWorkouts.totalElevationGain,
       startDate: stravaWorkouts.startDate,
+    })
+    .from(stravaWorkouts)
+    .where(and(...conditions))
+    .orderBy(desc(stravaWorkouts.startDate));
+
+  if (rows.length === 0) return [];
+
+  // Segunda query: busca payloads JSONB apenas para os IDs candidatos, a fim de
+  // aplicar a regra de negócio de detecção de prova (isRaceWorkoutRow) sem
+  // carregar colunas pesadas na listagem principal.
+  const rowsWithPayload = await db
+    .select({
+      id: stravaWorkouts.id,
       rawPayload: stravaWorkouts.rawPayload,
       detailedPayload: stravaWorkouts.detailedPayload,
     })
     .from(stravaWorkouts)
-    .where(and(inArray(stravaWorkouts.type, typesFilter), eq(stravaWorkouts.userId, userId)))
-    .orderBy(desc(stravaWorkouts.startDate));
+    .where(
+      and(
+        ...conditions,
+        inArray(
+          stravaWorkouts.id,
+          rows.map((row) => row.id),
+        ),
+      )
+    );
+
+  const payloadById = new Map(
+    rowsWithPayload.map((r) => [r.id, { rawPayload: r.rawPayload, detailedPayload: r.detailedPayload }]),
+  );
 
   return rows
-    .filter((row) => isRaceWorkoutRow(row))
+    .filter((row) => {
+      const payload = payloadById.get(row.id);
+      if (!payload) return false;
+      return isRaceWorkoutRow({
+        id: row.id,
+        rawPayload: payload.rawPayload,
+        detailedPayload: payload.detailedPayload,
+      });
+    })
     .map((row) => {
       const isBike = Boolean(row.type && BIKE_TYPES.includes(row.type));
       return {

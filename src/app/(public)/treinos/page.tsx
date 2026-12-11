@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const BIKE_TYPES = [
   "Ride",
@@ -42,66 +42,63 @@ const BIKE_TYPES = [
 const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
 
 async function getModalityDataset(types: string[], userId: string): Promise<ModalityDataset> {
-  const [summaryRow, yearlyRows, maxActivityRow] = await Promise.all([
-    db
-      .select({
-        totalMeters: sql<string>`COALESCE(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
-        maxMeters: sql<string>`COALESCE(MAX(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
-      })
-      .from(stravaWorkouts)
-      .where(
-        and(
-          inArray(stravaWorkouts.type, types),
-          eq(stravaWorkouts.userId, userId)
-        )
+  // Query 1: resumo total + maior distância + breakdown por ano em uma só passagem,
+  // usando window functions (SUM OVER / MAX OVER) para evitar varreduras duplicadas.
+  const aggregated = await db
+    .select({
+      year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`,
+      meters: sql<string>`COALESCE(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
+      totalMeters: sql<string>`COALESCE(SUM(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION))) OVER (), 0)`,
+      maxMeters: sql<string>`COALESCE(MAX(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)) OVER (), 0)`,
+    })
+    .from(stravaWorkouts)
+    .where(
+      and(
+        inArray(stravaWorkouts.type, types),
+        eq(stravaWorkouts.userId, userId)
       )
-      .then((rows) => rows[0]),
-    db
-      .select({
-        year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`,
-        meters: sql<string>`COALESCE(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
-      })
-      .from(stravaWorkouts)
-      .where(
-        and(
-          inArray(stravaWorkouts.type, types),
-          eq(stravaWorkouts.userId, userId)
-        )
+    )
+    .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`);
+
+  // Query 2: atividade de maior distância (ORDER BY + LIMIT 1).
+  const maxActivityRow = await db
+    .select({
+      id: stravaWorkouts.id,
+      name: stravaWorkouts.name,
+      distance: stravaWorkouts.distance,
+      averageSpeed: stravaWorkouts.averageSpeed,
+      movingTime: stravaWorkouts.movingTime,
+      elapsedTime: stravaWorkouts.elapsedTime,
+      totalElevationGain: stravaWorkouts.totalElevationGain,
+      startDate: stravaWorkouts.startDate,
+    })
+    .from(stravaWorkouts)
+    .where(
+      and(
+        inArray(stravaWorkouts.type, types),
+        eq(stravaWorkouts.userId, userId)
       )
-      .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`),
-    db
-      .select({
-        id: stravaWorkouts.id,
-        name: stravaWorkouts.name,
-        distance: stravaWorkouts.distance,
-        averageSpeed: stravaWorkouts.averageSpeed,
-        movingTime: stravaWorkouts.movingTime,
-        elapsedTime: stravaWorkouts.elapsedTime,
-        totalElevationGain: stravaWorkouts.totalElevationGain,
-        startDate: stravaWorkouts.startDate,
-      })
-      .from(stravaWorkouts)
-      .where(
-        and(
-          inArray(stravaWorkouts.type, types),
-          eq(stravaWorkouts.userId, userId)
-        )
-      )
-      .orderBy(desc(sql`CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)`))
-      .limit(1)
-      .then((rows) => rows[0]),
-  ]);
+    )
+    .orderBy(desc(sql`CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)`))
+    .limit(1)
+    .then((rows) => rows[0]);
 
   const metersByYear: Record<string, number> = {};
-  for (const row of yearlyRows) {
+  let totalMeters = 0;
+  let maxMeters = 0;
+
+  for (const row of aggregated) {
     if (row.year) {
       metersByYear[row.year] = Number(row.meters || 0);
     }
+    // Os valores de window function se repetem em cada linha; pega da primeira.
+    totalMeters = Number(row.totalMeters || 0);
+    maxMeters = Number(row.maxMeters || 0);
   }
 
   return {
-    totalMeters: Number(summaryRow?.totalMeters || 0),
-    maxMeters: Number(summaryRow?.maxMeters || 0),
+    totalMeters,
+    maxMeters,
     maxActivityId: maxActivityRow?.id ?? null,
     maxActivityName: maxActivityRow?.name ?? null,
     maxActivityDistance:
@@ -128,7 +125,7 @@ export default async function TreinosPage() {
       getModalityDataset(BIKE_TYPES, userId),
       getModalityDataset(RUN_TYPES, userId),
       fetchWorkoutsPage({ tab: "todas", year: currentYear, page: 1, userId }),
-      fetchRaceWorkouts({ tab: "todas", userId }),
+      fetchRaceWorkouts({ tab: "todas", year: currentYear, userId }),
       fetchAllWorkoutsForYear({ year: currentYear, userId }),
       fetchGear({ userId }),
     ]);
