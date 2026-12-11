@@ -11,6 +11,7 @@ import {
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
 import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
+import { ModalityIcon } from "@/components/atividades/ModalityIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,9 +27,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import {
   ArrowUpRight,
-  Activity,
   BarChart3,
-  Bike,
   Calendar,
   ChevronLeft,
   ChevronsUpDown,
@@ -74,7 +73,7 @@ interface AtividadesViewProps {
 
 const BIKE_TYPE_ICONS: Record<string, string> = {
   Ride: "/icons/bike.svg",
-  MountainBikeRide: "/icons/bikeIcon.svg",
+  MountainBikeRide: "/icons/bike.svg",
   GravelRide: "/icons/bike.svg",
   VirtualRide: "/icons/bike.svg",
   EBikeRide: "/icons/bike.svg",
@@ -84,8 +83,8 @@ const RUN_TYPE_ICONS: Record<string, string> = {
   Running: "/icons/running.svg",
   Run: "/icons/running.svg",
   VirtualRun: "/icons/running.svg",
-  TrailRunning: "/icons/trail.svg",
-  TrailRun: "/icons/trail.svg",
+  TrailRunning: "/icons/running.svg",
+  TrailRun: "/icons/running.svg",
 };
 
 const BIKE_TYPES = Object.keys(BIKE_TYPE_ICONS);
@@ -93,11 +92,11 @@ const BIKE_TYPES = Object.keys(BIKE_TYPE_ICONS);
 const MODALITY_OPTIONS: {
   key: TabType;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  type: string | null;
 }[] = [
-  { key: "todas", label: "Todas", icon: Activity },
-  { key: "bike", label: "Pedalando", icon: Bike },
-  { key: "corrida", label: "Correndo", icon: Activity },
+  { key: "todas", label: "Todas", type: null },
+  { key: "bike", label: "Pedalando", type: "Ride" },
+  { key: "corrida", label: "Correndo", type: "Run" },
 ];
 
 function isBikeType(type: string | null) {
@@ -119,9 +118,9 @@ function getActivityIconSrc(type: string | null) {
   }
 
   const lower = normalized.toLowerCase();
-  if (lower.includes("mountainbike")) return "/icons/bikeIcon.svg";
+  if (lower.includes("mountainbike")) return "/icons/bike.svg";
   if (lower.includes("bike") || lower.includes("ride")) return "/icons/bike.svg";
-  if (lower.includes("trail")) return "/icons/trail.svg";
+  if (lower.includes("trail")) return "/icons/running.svg";
   return "/icons/running.svg";
 }
 
@@ -569,8 +568,9 @@ export function AtividadesView({
                       {showFilters && (
                         <>
                           <div className="flex items-center gap-1">
-                            {modality !== "todas" && activeModality?.icon && (
-                              <activeModality.icon
+                            {modality !== "todas" && activeModality && (
+                              <ModalityIcon
+                                type={activeModality.type}
                                 className="size-4 shrink-0 text-brand-blue"
                               />
                             )}
@@ -643,7 +643,6 @@ export function AtividadesView({
                       {/* Modalidade */}
                       <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground">Modalidade</DropdownMenuLabel>
                       {MODALITY_OPTIONS.map((opt) => {
-                        const Icon = opt.icon;
                         const isActive = modality === opt.key;
                         return (
                           <DropdownMenuItem
@@ -655,7 +654,10 @@ export function AtividadesView({
                             }}
                             className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
                           >
-                            <Icon className={`size-3.5 shrink-0 ${isActive ? "opacity-100" : "opacity-60"}`} />
+                            <ModalityIcon
+                              type={opt.type}
+                              className={`size-3.5 shrink-0 ${isActive ? "opacity-100" : "opacity-60"}`}
+                            />
                             <span className="whitespace-nowrap">{opt.label}</span>
                             {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
                           </DropdownMenuItem>
@@ -813,7 +815,7 @@ export function AtividadesView({
             <div className="divide-y divide-border">
               <ModalityRecordListItem
                 label="MAIOR PEDAL"
-                icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
+                icon={<ModalityIcon type="Ride" className="size-5 text-subtle-foreground shrink-0" />}
                 isBike={true}
                 distanceMeters={bikeData.maxActivityDistance}
                 averageSpeed={bikeData.maxActivityAverageSpeed}
@@ -825,7 +827,7 @@ export function AtividadesView({
               />
               <ModalityRecordListItem
                 label="MAIOR CORRIDA"
-                icon={<Activity className="size-5 text-subtle-foreground shrink-0" />}
+                icon={<ModalityIcon type="Run" className="size-5 text-subtle-foreground shrink-0" />}
                 isBike={false}
                 distanceMeters={runData.maxActivityDistance}
                 averageSpeed={runData.maxActivityAverageSpeed}
@@ -1004,10 +1006,10 @@ function GearTabsSection({
 }) {
   const currentGear = gearTab === "active" ? activeGear : retiredGear;
 
-  const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-    watch: Watch,
-    shoe: Footprints,
-    bike: Bike,
+  const CATEGORY_ICONS: Record<string, React.ReactNode> = {
+    watch: <Watch className="size-4 shrink-0" />,
+    shoe: <Footprints className="size-4 shrink-0" />,
+    bike: <ModalityIcon type="Ride" className="size-4 shrink-0" />,
   };
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -1060,12 +1062,11 @@ function GearTabsSection({
           {currentGear.map((item) => {
             const catInfo = CATEGORY_ICONS[item.category];
             const catLabel = CATEGORY_LABELS[item.category] || item.category;
-            const IconComponent = catInfo as React.ComponentType<{ className?: string }>;
 
             return (
               <div key={item.id} className="flex items-center justify-between gap-3 p-3">
                 <div className="flex items-center gap-2">
-                  <IconComponent className="size-5 shrink-0" />
+                  {catInfo}
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">
                       {item.name}
