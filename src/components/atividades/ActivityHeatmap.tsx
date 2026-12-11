@@ -195,11 +195,12 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
             </div>
 
             {/* Grade anual: colunas = semanas, linhas = dias da semana.
-                 Sem overflow horizontal: não há overflow-x-auto nem largura
-                 mínima fixa; as colunas encolhem proporcionalmente e as
-                 células permanecem quadradas (aspect-square) com gap nítido. */}
+                 Cada célula tem dimensões explícitas (w-[11px] / sm:w-[13px]
+                 + aspect-square) para não colapsar com minmax(0, 1fr).
+                 Sem overflow-x-auto; as colunas encolhem proporcionalmente
+                 mas respeitam o tamanho mínimo das células. */}
             <div
-              className="grid gap-1 min-w-0"
+              className="grid gap-[3px] min-w-0"
               style={{
                 gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))`,
               }}
@@ -293,14 +294,14 @@ function HeatmapCell({
             className="block"
           >
             <div
-              className={`w-full h-full aspect-square rounded-md transition-colors ${HEATMAP_LEVELS[level]} ${
+              className={`w-[11px] aspect-square rounded-[2px] sm:w-[13px] transition-colors ${HEATMAP_LEVELS[level]} ${
                 isToday ? "ring-1 ring-ring" : ""
               }`}
             />
           </Link>
         ) : (
           <div
-            className={`w-full h-full aspect-square rounded-md border border-transparent ${HEATMAP_LEVELS[level]}`}
+            className={`w-[11px] aspect-square rounded-[2px] sm:w-[13px] border border-transparent ${HEATMAP_LEVELS[level]}`}
           />
         )}
       </TooltipTrigger>
