@@ -12,11 +12,18 @@ import {
 import { fetchGear, GearItem } from "@/actions/gear";
 import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   ArrowUpRight,
   Activity,
   BarChart3,
   Bike,
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Footprints,
@@ -610,11 +617,51 @@ export function AtividadesView({
       {/* Barra fixa abaixo do Header */}
       <div className="sticky top-28 sm:top-36 z-30 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
-          {/* Linha 1: Título da página + filtros (justify-between) */}
+          {/* Linha 1: Título da página + dropdown de seção + filtros (justify-between) */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full sm:w-auto">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Treinos
-            </h1>
+            <div className="flex items-center gap-4">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+                Treinos
+              </h1>
+              <DropdownMenu>
+                <DropdownMenuTrigger>
+                  <button
+                    type="button"
+                    aria-label="Seção ativa"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-subtle-foreground hover:bg-surface-2/60 transition-colors cursor-pointer"
+                  >
+                    <span className="whitespace-nowrap">
+                      {sectionTabs.find((t) => t.key === activeSection)?.label}
+                    </span>
+                    <ChevronDown className="size-3.5 text-subtle-foreground shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {sectionTabs.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeSection === tab.key;
+                    const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
+                    return (
+                      <DropdownMenuItem
+                        key={tab.key}
+                        onClick={() => setActiveSection(tab.key)}
+                        className={`flex items-center gap-1.5 ${
+                          isActive ? "text-brand-blue" : ""
+                        }`}
+                      >
+                        <Icon className="size-3.5 shrink-0" />
+                        <span className="whitespace-nowrap">{tab.label}{badge}</span>
+                        {isActive && (
+                          <span className="ml-auto text-[10px] text-brand-blue">
+                            Ativo
+                          </span>
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <div className="flex items-center justify-end">
               <UnifiedFiltersBar
                 modality={modality}
@@ -626,57 +673,11 @@ export function AtividadesView({
               />
             </div>
           </div>
-
-          {/* Linha 2: Barra de abas (largura natural, sem scroll horizontal) */}
-          <nav
-            aria-label="Seções de atividades"
-            className="w-full md:w-auto inline-flex items-center p-1.5 rounded-xl bg-surface-1 border border-border"
-          >
-            {sectionTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeSection === tab.key;
-
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveSection(tab.key)}
-                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-surface-2 text-foreground shadow-xs"
-                      : "text-subtle-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon
-                    className={`size-4 shrink-0 ${
-                      isActive
-                        ? "text-brand-blue"
-                        : "text-subtle-foreground"
-                    }`}
-                  />
-                  <span>{tab.label}</span>
-
-                  {typeof tab.badge === "number" && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
-                        isActive
-                          ? "bg-brand-blue/[0.15] text-brand-blue"
-                          : "bg-surface-3 text-muted-foreground"
-                      }`}
-                    >
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          </div>
         </div>
-      </div>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
+        {/* TAB 1: INFORMAÇÕES */}
         {/* TAB 1: INFORMAÇÕES */}
         {activeSection === "informacoes" && (
           <section className="space-y-6">
@@ -788,7 +789,7 @@ export function AtividadesView({
 
 
             {/* Bloco 3: Lista de Recordes (MAIOR PEDAL e MAIOR CORRIDA) */}
-            <div className="divide-y divide-border rounded-xl border bg-surface-1 overflow-hidden">
+            <div className="divide-y divide-border">
               <ModalityRecordListItem
                 label="MAIOR PEDAL"
                 icon={<Bike className="size-5 text-subtle-foreground shrink-0" />}
