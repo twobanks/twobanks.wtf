@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { WorkoutSummaryItem } from "@/actions/atividades";
 
-const WEEKDAY_LABELS = ["S", "T", "Q", "Q", "S", "S", "D"];
+const WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 // Cor \u00fanica do sistema (azul da marca) para todas as c\u00e9lulas com atividade.
 // A distin\u00e7\u00e3o de intensidade fica por opacidade, mantendo a mesma base de cor.
@@ -150,7 +150,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
   // Rótulos dos meses alinhados à semana do ano em que cada mês começa.
   // Coluna 1 é reservada aos rótulos dos dias da semana, portanto as semanas
   // começam na coluna 2 do grid.
-  const MONTH_LABELS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
   const monthLabels: { label: string; col: number }[] = [];
   let lastMonth = -1;
   weeks.forEach((week, weekIdx) => {
@@ -210,7 +210,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
               {monthLabels.map((m, i) => (
                 <div
                   key={i}
-                  className="text-[9px] text-center text-subtle-foreground font-medium"
+                  className="text-[10px] text-center text-subtle-foreground font-medium tracking-tight"
                   style={{ gridColumn: m.col, gridRow: 1 }}
                 >
                   {m.label}
@@ -284,27 +284,35 @@ function HeatmapCell({
   return (
     <Tooltip>
       <TooltipTrigger>
-        {hasActivity ? (
-          <Link
-            href={stravaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${dateBr}: ${count} treino(s), ${formatKm(
-              Math.round(distanceKm * 1000)
-            )}`}
-            className="block"
-          >
+        <div
+          className="relative w-[11px] sm:w-[13px] aspect-square min-w-[11px] sm:min-w-[13px]"
+        >
+          {hasActivity ? (
+            <Link
+              href={stravaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${dateBr}: ${count} treino(s), ${formatKm(
+                Math.round(distanceKm * 1000)
+              )}`}
+              className="block rounded-[2px] transition-colors"
+            >
+              <div
+                className={`w-full aspect-square rounded-[2px] transition-colors ${HEATMAP_LEVELS[level]} ${
+                  isToday ? "ring-1 ring-ring" : ""
+                }`}
+              />
+              {/* Marcador sutil no canto superior direito: indica dia com atividade */}
+              <div
+                className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-foreground/60 shrink-0 opacity-80"
+              />
+            </Link>
+          ) : (
             <div
-              className={`w-[11px] aspect-square rounded-[2px] sm:w-[13px] transition-colors ${HEATMAP_LEVELS[level]} ${
-                isToday ? "ring-1 ring-ring" : ""
-              }`}
+              className={`w-full aspect-square rounded-[2px] border border-transparent ${HEATMAP_LEVELS[level]}`}
             />
-          </Link>
-        ) : (
-          <div
-            className={`w-[11px] aspect-square rounded-[2px] sm:w-[13px] border border-transparent ${HEATMAP_LEVELS[level]}`}
-          />
-        )}
+          )}
+        </div>
       </TooltipTrigger>
       <TooltipContent>
         <div className="flex flex-col gap-1 text-xs leading-none">
