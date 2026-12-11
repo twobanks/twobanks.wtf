@@ -348,20 +348,22 @@ function ModalityRecordCard({
   ];
 
   return (
-    <Card surface={1} className="p-4">
+    <Card surface={1} className="pt-0 px-4 pb-4">
       <CardContent className="pt-0 pb-0">
-        {/* Cabeçalho: título alinhado à direita com ícone da modalidade */}
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
-            <ModalityIcon type={type} className="size-5 shrink-0" />
-            <span className="font-semibold text-sm text-foreground leading-none">
-              {title}
-            </span>
-          </div>
-        </div>
+        {/* Rota do percurso no topo: 100% largura, sem borda, encosta no topo do card */}
+        <RoutePolyline
+          mapPolyline={mapPolyline}
+          borderless
+          className="mt-0"
+        />
 
-        {/* Rota do percurso (SVG puro, traçado sólido sobre fundo sólido) */}
-        <RoutePolyline mapPolyline={mapPolyline} />
+        {/* Cabeçalho: título e ícone da modalidade em linha com justify-between */}
+        <div className="flex items-center justify-between gap-2 mt-3 mb-2">
+          <span className="font-semibold text-sm text-foreground leading-none">
+            {title}
+          </span>
+          <ModalityIcon type={type} className="size-5 shrink-0" />
+        </div>
 
         {/* Métricas da atividade */}
         <div className="space-y-1.5">
@@ -383,26 +385,30 @@ function ModalityRecordCard({
           ))}
         </div>
 
-        {stravaUrl ? (
-          <a
-            href={stravaUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Ver atividade ${title} no Strava`}
-            className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider transition-colors hover:text-brand-blue"
-          >
-            Ver atividade no Strava
-            <ArrowUpRight className="size-3.5" />
-          </a>
-        ) : (
-          <p className="mt-3 text-[11px] text-muted-foreground uppercase tracking-wider">
-            Sem registro de atividade
-          </p>
-        )}
+        {/* Link do Strava alinhado à direita na base */}
+        <div className="mt-3 flex justify-end">
+          {stravaUrl ? (
+            <a
+              href={stravaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Ver atividade ${title} no Strava`}
+              className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider transition-colors hover:text-brand-blue"
+            >
+              Ver atividade no Strava
+              <ArrowUpRight className="size-3.5" />
+            </a>
+          ) : (
+            <p className="mt-3 text-[11px] text-muted-foreground uppercase tracking-wider">
+              Sem registro de atividade
+            </p>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
 }
+
 
 export function AtividadesView({
   availableYears,

@@ -8,11 +8,12 @@ interface RoutePolylineProps {
   /** Polyline codificado (Google Encoded Polyline) da rota/GPX do treino. */
   mapPolyline: string | null;
   className?: string;
+  /** Remove a borda do container (útil quando o SVG encosta no topo do card). */
+  borderless?: boolean;
 }
 
 const VIEWBOX_WIDTH = 320;
 const VIEWBOX_HEIGHT = 140;
-const PADDING = 16;
 
 /**
  * Componente leve em SVG puro que desenha apenas o traçado sólido da
@@ -33,6 +34,7 @@ const PADDING = 16;
 export function RoutePolyline({
   mapPolyline,
   className,
+  borderless = false,
 }: RoutePolylineProps) {
   const path = useMemo(() => {
     if (!mapPolyline) return null;
@@ -63,22 +65,25 @@ export function RoutePolyline({
       const spanX = maxX - minX || 1;
       const spanY = maxY - minY || 1;
 
-      const scale = Math.min(
-        (VIEWBOX_WIDTH - 2 * PADDING) / spanX,
-        (VIEWBOX_HEIGHT - 2 * PADDING) / spanY
-      );
+      const PADDING = 16;
+      const usableWidth = VIEWBOX_WIDTH - 2 * PADDING; // 288
+      const usableHeight = VIEWBOX_HEIGHT - 2 * PADDING; // 108
 
-      // Centralização exata do bounding box dentro do viewBox.
-      const scaledWidth = spanX * scale;
-      const scaledHeight = spanY * scale;
-      const offsetX = (VIEWBOX_WIDTH - scaledWidth) / 2;
-      const offsetY = (VIEWBOX_HEIGHT - scaledHeight) / 2;
+      const scale = Math.min(usableWidth / spanX, usableHeight / spanY);
+
+      // Centro real do bounding box dos pontos projetados.
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      // Centro do viewBox.
+      const vbCx = VIEWBOX_WIDTH / 2; // 160
+      const vbCy = VIEWBOX_HEIGHT / 2; // 70
 
       // Coordenadas determinísticas (toFixed) -> zero hydration mismatch.
       const d = projected
         .map(([x, y], i) => {
-          const px = offsetX + (x - minX) * scale;
-          const py = offsetY + (y - minY) * scale;
+          const px = vbCx + (x - cx) * scale;
+          const py = vbCy + (y - cy) * scale;
           return `${i === 0 ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
         })
         .join(" ");
@@ -94,7 +99,8 @@ export function RoutePolyline({
     return (
       <div
         className={cn(
-          "h-44 w-full flex items-center justify-center rounded-lg border border-border/60 bg-background text-[10px] text-muted-foreground",
+          "h-44 w-full flex items-center justify-center rounded-lg bg-background text-[10px] text-muted-foreground",
+          borderless ? "border-0" : "border border-border/60",
           className
         )}
       >
@@ -106,11 +112,13 @@ export function RoutePolyline({
   return (
     <div
       className={cn(
-        "h-44 w-full rounded-lg border border-border bg-background overflow-hidden",
+        "h-44 w-full rounded-lg bg-background overflow-hidden",
+        borderless ? "border-0" : "border border-border",
         className
       )}
     >
       <svg
+        className="w-full h-full block"
         width={VIEWBOX_WIDTH}
         height={VIEWBOX_HEIGHT}
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
