@@ -546,24 +546,56 @@ export function AtividadesView({
                   {(() => {
                     const tab = sectionTabs.find((t) => t.key === activeSection);
                     const activeModality = MODALITY_OPTIONS.find((m) => m.key === modality);
-                    const yearFilter = selectedYear !== defaultYear ? ` · ${selectedYear}` : "";
-                    const modFilter = modality !== "todas" ? ` · ${activeModality?.label}` : "";
+                    const modBadge =
+                      tab && typeof tab.badge === "number" ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                          {tab.badge}
+                        </span>
+                      ) : null;
+                    const showFilters = modality !== "todas" || selectedYear !== defaultYear;
                     return (
                       <>
+                        {/* Bloco 1: Seção ativa */}
                         {tab && (
-                          <>
+                          <div className="flex items-center gap-2">
                             <tab.icon className="size-3.5 shrink-0 text-brand-blue" />
                             <span className="whitespace-nowrap font-medium text-foreground">
-                              {tab.label}{typeof tab.badge === "number" ? ` · ${tab.badge}` : ""}
+                              {tab.label}
                             </span>
-                          </>
+                            {modBadge}
+                          </div>
                         )}
-                        {(modFilter || yearFilter) && (
-                          <span className="ml-2 whitespace-nowrap text-[10px] text-muted-foreground">
-                            {modFilter}{yearFilter}
-                          </span>
+                        {/* Divisor vertical */}
+                        {showFilters && (
+                          <span className="h-4 w-px bg-border mx-2 shrink-0" aria-hidden="true" />
                         )}
-                        <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 ml-2" />
+                        {/* Bloco 2: Filtros ativos + Chevron */}
+                        <div className="flex items-center gap-2">
+                          {modality !== "todas" && (
+                            <div className="flex items-center gap-1">
+                              {activeModality?.icon && (
+                                <activeModality.icon
+                                  className="size-3 shrink-0 text-brand-blue"
+                                />
+                              )}
+                              <span className="whitespace-nowrap text-xs font-medium text-brand-blue truncate sm:max-w-[80px]">
+                                {activeModality?.label}
+                              </span>
+                            </div>
+                          )}
+                          {selectedYear !== defaultYear && (
+                            <div className="flex items-center gap-1">
+                              <Calendar className="size-3 shrink-0 text-subtle-foreground" />
+                              <span className="whitespace-nowrap text-xs font-medium tabular-nums text-foreground">
+                                {selectedYear}
+                              </span>
+                            </div>
+                          )}
+                          {!(modality !== "todas" || selectedYear !== defaultYear) && (
+                            <Activity className="size-3 shrink-0 text-muted-foreground" />
+                          )}
+                          <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 ml-1" />
+                        </div>
                       </>
                     );
                   })()}
