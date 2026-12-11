@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, MapPin, Timer } from "lucide-react";
+import { Activity, ArrowUpRight, MapPin, Timer } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { formatDateBr, formatKm } from "@/lib/utils";
@@ -232,10 +232,9 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
             </div>
 
             {/* Grade anual: colunas = semanas, linhas = dias da semana.
-                 Ocupa 100% da largura do card com colunas flexíveis
-                 e células quadradas proporcionais. */}
+                 Quadradinhos maiores e espaçamento compacto entre eles. */}
             <div
-              className="grid gap-3 w-full min-w-0"
+              className="grid gap-[2px] w-full min-w-0"
               style={{
                 gridTemplateColumns: `minmax(0, 20px) repeat(${weeks.length}, minmax(0, 1fr))`,
               }}
@@ -256,7 +255,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                 <Fragment key={`weekday-row-${dayIdx}`}>
                   <div
                     key={`weekday-${dayIdx}`}
-                    className="text-[9px] text-center text-subtle-foreground font-medium w-7 pr-2"
+                    className="text-[9px] text-center text-subtle-foreground font-medium w-6 pr-1.5"
                     style={{ gridColumn: 1, gridRow: dayIdx + 2 }}
                   >
                     {label}
@@ -342,9 +341,9 @@ function HeatmapCell({
           )}
         </div>
       </TooltipTrigger>
-      <TooltipContent className="bg-popover border border-border text-popover-foreground p-3 shadow-lg">
+      <TooltipContent className="bg-popover border border-border text-popover-foreground p-3.5 shadow-lg min-w-[230px] max-w-[280px] space-y-2">
         <div className="flex flex-col space-y-1.5 text-xs leading-none">
-          {/* Cabeçalho com a data em destaque */}
+          {/* Cabeçalho com a data em destaque + link para o Strava */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <span className="font-semibold text-popover-foreground">{dateBr}</span>
@@ -354,10 +353,17 @@ function HeatmapCell({
                 </span>
               )}
             </div>
-            {count > 0 && (
-              <span className="text-[10px] font-medium text-brand-blue">
-                {count} treino{count > 1 ? "s" : ""}
-              </span>
+            {count > 0 && dayWorkouts[0]?.id && (
+              <a
+                href={`https://www.strava.com/activities/${dayWorkouts[0].id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-brand-blue hover:underline"
+                aria-label="Ver atividade no Strava"
+              >
+                Ver no Strava
+                <ArrowUpRight className="size-3" />
+              </a>
             )}
           </div>
 
@@ -372,14 +378,9 @@ function HeatmapCell({
                 <span className="font-medium text-popover-foreground truncate">
                   {dayWorkouts[0]?.name ?? "Atividade"}
                 </span>
-                {dayWorkouts[0]?.type && (
-                  <span className="text-[10px] text-popover-foreground/60">
-                    &middot; {dayWorkouts[0].type}
-                  </span>
-                )}
               </div>
 
-              {/* Linhas separadas e limpas para distância e tempo */}
+              {/* Linha única e limpa com distância e tempo */}
               <div className="flex items-center gap-2">
                 <MapPin className="size-2.5 text-popover-foreground/60 shrink-0" />
                 <span className="text-popover-foreground/80 tabular-nums">
