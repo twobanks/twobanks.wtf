@@ -34,7 +34,6 @@ import {
   ChevronsUpDown,
   ChevronRight,
   Check as CheckIcon,
-  Footprints,
   List,
   MapPin,
   Mountain,
@@ -477,8 +476,36 @@ export function AtividadesView({
       });
   }, [selectedYear, userId, currentYear, fetchedYear, fetchedWorkouts]);
 
-  const activeGear = gearItems.filter((g) => {
+  // Consolida "Kalii" (ativa) e "Kali" (aposentada): mesma bicicleta,
+  // apenas troca de relação. Soma a distância de Kali na ativa Kalii e
+  // remove Kali da exibição para unificar a distância total real da bike.
+  const gearWithKaliConsolidated = gearItems.map((g) => {
+    const isKaliiActive = g.status === "active" && g.category === "bike" && g.name.trim().toLowerCase() === "kalii";
+    if (!isKaliiActive) return g;
+    const kaliDistanceKm = gearItems.some(
+      (x) => x.status === "retired" && x.category === "bike" && x.name.trim().toLowerCase() === "kali"
+    )
+      ? gearItems
+          .filter(
+            (x) =>
+              x.status === "retired" &&
+              x.category === "bike" &&
+              x.name.trim().toLowerCase() === "kali"
+          )
+          .reduce((acc, x) => acc + (Number(x.distanceKm) || 0), 0)
+      : 0;
+    return {
+      ...g,
+      distanceKm: (Number(g.distanceKm) || 0) + kaliDistanceKm,
+    };
+  });
+
+  const activeGear = gearWithKaliConsolidated.filter((g) => {
     if (g.status !== "active") return false;
+    // Remove "Kali" (aposentada) da exibição ativa (já consolidada em Kalii).
+    if (g.category === "bike" && g.name.trim().toLowerCase() === "kali") {
+      return false;
+    }
     // Apenas o relógio "COROS APEX Pro" permanece ativo entre os relógios;
     // tênis e bicicletas ativos são preservados normalmente.
     if (g.category === "watch") {
@@ -488,7 +515,11 @@ export function AtividadesView({
     }
     return true;
   });
-  const retiredGear = gearItems.filter((g) => g.status === "retired");
+  const retiredGear = gearWithKaliConsolidated.filter(
+    (g) =>
+      g.status === "retired" &&
+      !(g.category === "bike" && g.name.trim().toLowerCase() === "kali")
+  );
 
   function loadWorkouts(
     nextModality: TabType,
@@ -1063,7 +1094,7 @@ function GearTabsSection({
 
   const CATEGORY_ICONS: Record<string, React.ReactNode> = {
     watch: <Watch className="size-4 shrink-0" />,
-    shoe: <Footprints className="size-4 shrink-0" />,
+    shoe: <ModalityIcon type="Run" className="size-4 shrink-0" />,
     bike: <ModalityIcon type="Ride" className="size-4 shrink-0" />,
   };
 
