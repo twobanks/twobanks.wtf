@@ -75,6 +75,8 @@ interface DayStats {
   count: number;
   distanceKm: number;
   movingTimeSec: number;
+  modalityCounts: Record<string, number>;
+  dominantModality: string | null;
 }
 
 interface ActivityHeatmapProps {
@@ -98,8 +100,10 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
     return map;
   }, [workouts]);
 
-  const dayStats = useMemo(() => {
+  const dayStatsResult = useMemo(() => {
     const stats = new Map<string, DayStats>();
+    // Contagem global de atividades por modalidade no ano.
+    const modalityYearCounts: Record<string, number> = {};
     for (const [key, items] of workoutsByDay) {
       const distanceKm = items.reduce(
         (sum, w) => sum + Number(w.distance || 0) / 1000,
@@ -109,23 +113,49 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
         (sum, w) => sum + Number(w.movingTime || 0),
         0
       );
-      stats.set(key, { count: items.length, distanceKm, movingTimeSec });
+      const modalityCounts: Record<string, number> = {};
+      for (const w of items) {
+        const m = w.type || "Outro";
+        modalityCounts[m] = (modalityCounts[m] || 0) + 1;
+        modalityYearCounts[m] = (modalityYearCounts[m] || 0) + 1;
+      }
+      // Modalidade dominante do dia = a de maior frequência nesse dia.
+      let dominantModality: string | null = null;
+      let dominantCount = 0;
+      for (const [m, c] of Object.entries(modalityCounts)) {
+        if (c > dominantCount) {
+          dominantCount = c;
+          dominantModality = m;
+        }
+      }
+      stats.set(key, {
+        count: items.length,
+        distanceKm,
+        movingTimeSec,
+        modalityCounts,
+        dominantModality,
+      });
     }
-    return stats;
+    return { stats, modalityYearCounts };
   }, [workoutsByDay]);
 
-  // Máximo de atividades em um único dia no ano (escala baseada em contagem/frequência).
-  const maxCount = useMemo(() => {
-    let max = 0;
-    for (const s of dayStats.values()) max = Math.max(max, s.count);
-    return max;
-  }, [dayStats]);
+  const dayStats = dayStatsResult.stats;
+  const modalityYearCounts = dayStatsResult.modalityYearCounts;
 
-  // Nível baseado na contagem de atividades do dia (frequência), normalizada pelo máximo do ano.
-  const levelFor = (count: number) => {
-    if (count <= 0) return 0;
-    if (!maxCount || maxCount <= 0) return 1;
-    return Math.min(4, Math.ceil((count / maxCount) * 4));
+  // Frequência anual por modalidade. A modalidade mais praticada no ano
+  // recebe o tom azul mais escuro; as menos frequentes, tons mais claros.
+  const modalityEntries = Object.entries(modalityYearCounts).sort(
+    (a, b) => b[1] - a[1]
+  );
+  const maxModalityCount =
+    modalityEntries.length > 0 ? modalityEntries[0][1] : 0;
+
+  // Nível baseado na frequência anual da modalidade dominante do dia.
+  const levelFor = (modality: string | null) => {
+    if (!modality) return 0;
+    const count = modalityYearCounts[modality] || 0;
+    if (count <= 0 || !maxModalityCount) return 1;
+    return Math.min(4, Math.ceil((count / maxModalityCount) * 4));
   };
 
   // Grade: colunas = semanas, 7 linhas = dias da semana (segunda a domingo).
@@ -201,14 +231,12 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
             </div>
 
             {/* Grade anual: colunas = semanas, linhas = dias da semana.
-                 Cada célula tem dimensões explícitas (w-[11px] / sm:w-[13px]
-                 + aspect-square) para não colapsar com minmax(0, 1fr).
-                 Sem overflow-x-auto; as colunas encolhem proporcionalmente
-                 mas respeitam o tamanho mínimo das células. */}
+                 Células com largura fixa e gap compacto para evitar
+                 esticamento ou buracos entre colunas. */}
             <div
-              className="grid gap-[2px] min-w-0"
+              className="grid gap-1 min-w-0"
               style={{
-                gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 11px))`,
               }}
             >
               {/* Cabeçalho dos meses (linha 1) alinhado à semana de início de cada mês */}
@@ -262,7 +290,7 @@ interface HeatmapCellProps {
   day: Date;
   workoutsByDay: Map<string, WorkoutSummaryItem[]>;
   dayStats: Map<string, DayStats>;
-  levelFor: (count: number) => number;
+  levelFor: (modality: string | null) => number;
   todayKey: string;
 }
 
@@ -281,7 +309,7 @@ function HeatmapCell({
   const count = stats?.count ?? 0;
   const distanceKm = stats?.distanceKm ?? 0;
   const movingTimeSec = stats?.movingTimeSec ?? 0;
-  const level = levelFor(count);
+  const level = levelFor(stats?.dominantModality ?? null);
 
   const stravaUrl = `https://www.strava.com/activities/${dayWorkouts[0]?.id}`;
   const dateBr = formatDateBr(dateKey);
@@ -306,10 +334,6 @@ function HeatmapCell({
                 className={`w-full aspect-square rounded-[2px] transition-colors ${HEATMAP_LEVELS[level]} ${
                   isToday ? "ring-1 ring-ring" : ""
                 }`}
-              />
-              {/* Marcador sutil no canto superior direito: indica dia com atividade */}
-              <div
-                className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-foreground/60 shrink-0 opacity-80"
               />
             </Link>
           ) : (
