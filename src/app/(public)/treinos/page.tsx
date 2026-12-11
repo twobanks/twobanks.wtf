@@ -101,6 +101,7 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
       elapsedTime: stravaWorkouts.elapsedTime,
       totalElevationGain: stravaWorkouts.totalElevationGain,
       startDate: stravaWorkouts.startDate,
+      mapPolyline: stravaWorkouts.mapPolyline,
     })
     .from(stravaWorkouts)
     .where(
@@ -142,6 +143,7 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
         ? Number(maxActivityRow.totalElevationGain)
         : null,
     maxActivityStartDate: maxActivityRow?.startDate ?? null,
+    maxActivityMapPolyline: maxActivityRow?.mapPolyline ?? null,
     metersByYear,
   };
 }

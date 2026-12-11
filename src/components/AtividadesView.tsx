@@ -11,6 +11,7 @@ import {
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
 import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
+import { RoutePolyline } from "@/components/atividades/RoutePolyline";
 import { ModalityIcon } from "@/components/atividades/ModalityIcon";
 import {
   DropdownMenu,
@@ -56,6 +57,7 @@ export interface ModalityDataset {
   maxActivityElapsedTime: number | null;
   maxActivityTotalElevationGain: number | null;
   maxActivityStartDate: string | null;
+  maxActivityMapPolyline: string | null;
   metersByYear: Record<string, number>;
 }
 
@@ -271,14 +273,15 @@ function ActivityRowItem({
 }
 
 /**
- * Item de lista de recorde de uma modalidade (MAIOR PEDAL / MAIOR CORRIDA).
- * Segue o mesmo padrão visual das linhas de atividade/pr
- * ovas (ActivityRowItem): item clicável com ícone, nome, métricas à direita
- * e link direto para a atividade no Strava.
+ * Card de recorde de uma modalidade (MAIOR PEDAL / MAIOR CORRIDA).
+ * Segue o padrão visual do sistema (Card/CardContent): cabeçalho com o
+ * título alinhado à direita acompanhado do ícone da modalidade,
+ * rota tracejada (GPX/polyline) do treino recorde abaixo do cabeçalho e
+ * todas as métricas da atividade mantidas, com link direto para o Strava.
  */
-function ModalityRecordListItem({
+function ModalityRecordCard({
   label,
-  icon,
+  type,
   isBike,
   distanceMeters,
   averageSpeed,
@@ -286,10 +289,11 @@ function ModalityRecordListItem({
   totalElevationGain,
   startDate,
   activityId,
+  mapPolyline,
   _activityName,
 }: {
   label: string;
-  icon: React.ReactNode;
+  type: string | null;
   isBike: boolean;
   distanceMeters: number | null;
   averageSpeed: string | null;
@@ -297,70 +301,106 @@ function ModalityRecordListItem({
   totalElevationGain: number | null;
   startDate: string | null;
   activityId: string | null;
+  mapPolyline: string | null;
   _activityName: string | null;
 }) {
   const hasRecord = Boolean(activityId && distanceMeters && distanceMeters > 0);
   const stravaUrl = activityId
     ? `https://www.strava.com/activities/${activityId}`
     : null;
-  const recordLabel = label.charAt(0) + label.slice(1).toLowerCase();
-  const title = recordLabel;
+  const title = label.charAt(0) + label.slice(1).toLowerCase();
+
+  const metricRows = [
+    {
+      label: "Data",
+      value: hasRecord ? formatDate(startDate || "") : "—",
+      icon: (
+        <Calendar className="size-3.5 shrink-0 text-subtle-foreground" />
+      ),
+    },
+    {
+      label: "Distância",
+      value: hasRecord ? formatKm(distanceMeters ?? 0) : "0 km",
+    },
+    {
+      label: "Ritmo / Velocidade",
+      value: hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—",
+      icon: (
+        <MapPin className="size-3.5 shrink-0 text-subtle-foreground" />
+      ),
+    },
+    {
+      label: "Tempo",
+      value: hasRecord ? formatDuration(elapsedTime) : "—",
+      icon: (
+        <Timer className="size-3.5 shrink-0 text-subtle-foreground" />
+      ),
+    },
+    {
+      label: "Elevação",
+      value: hasRecord
+        ? `+${Math.round(totalElevationGain ?? 0)} m`
+        : "—",
+      icon: (
+        <Mountain className="size-3.5 shrink-0 text-subtle-foreground" />
+      ),
+    },
+  ];
 
   return (
-    <a
-      href={stravaUrl || "#"}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors border-b border-border last:border-0"
-      aria-label={hasRecord ? `Ver atividade ${title}` : undefined}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="shrink-0">
-          {icon}
-        </span>
-
-        <div className="min-w-0">
-          <p className="font-medium text-sm text-foreground truncate transition-colors leading-none">
-            {title}
-          </p>
-          <p className="inline-flex items-center gap-1 text-xs text-subtle-foreground mt-0.5">
-            <Calendar className="size-3 text-subtle-foreground" />
-            <span>{hasRecord ? formatDate(startDate || "") : "—"}</span>
-          </p>
+    <Card surface={1} className="p-4">
+      <CardContent className="pt-0 pb-0">
+        {/* Cabeçalho: título alinhado à direita com ícone da modalidade */}
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
+            <ModalityIcon type={type} className="size-5 shrink-0" />
+            <span className="font-semibold text-sm text-foreground leading-none">
+              {title}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="flex items-center gap-3 sm:gap-5 shrink-0 text-xs sm:text-sm tabular-nums">
-        {/* Distância */}
-        <span className="font-semibold text-foreground w-18 sm:w-20 text-right">
-          {hasRecord ? formatKm(distanceMeters ?? 0) : "0 km"}
-        </span>
+        {/* Rota tracejada (GPX / polyline do treino recorde) */}
+        <RoutePolyline mapPolyline={mapPolyline} className="mb-4" />
 
-        {/* Ritmo / Velocidade */}
-        <span className="inline-flex items-center justify-end gap-1 text-muted-foreground w-22 sm:w-26">
-          <MapPin className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>{hasRecord ? formatPaceOrSpeed(averageSpeed, isBike) : "—"}</span>
-        </span>
+        {/* Métricas da atividade */}
+        <div className="space-y-1.5">
+          {metricRows.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-border/60 bg-surface-1/50"
+            >
+              <div className="flex items-center gap-1.5">
+                {row.icon}
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {row.label}
+                </span>
+              </div>
+              <span className="font-semibold text-foreground tabular-nums text-right">
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </div>
 
-        {/* Tempo decorrido */}
-        <span className="hidden sm:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
-          <Timer className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>{hasRecord ? formatDuration(elapsedTime) : "—"}</span>
-        </span>
-
-        {/* Elevação */}
-        <span className="hidden md:inline-flex items-center justify-end gap-1 text-subtle-foreground w-20">
-          <Mountain className="size-3.5 text-subtle-foreground shrink-0" />
-          <span>+{hasRecord ? Math.round(totalElevationGain ?? 0) : "—"} m</span>
-        </span>
-
-        <ArrowUpRight
-          className={`size-4 text-subtle-foreground transition-colors shrink-0 ${
-            hasRecord ? "group-hover:text-brand-blue" : "opacity-40"
-          }`}
-        />
-      </div>
-    </a>
+        {stravaUrl ? (
+          <a
+            href={stravaUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ver atividade ${title} no Strava`}
+            className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider transition-colors hover:text-brand-blue"
+          >
+            Ver atividade no Strava
+            <ArrowUpRight className="size-3.5" />
+          </a>
+        ) : (
+          <p className="mt-3 text-[11px] text-muted-foreground uppercase tracking-wider">
+            Sem registro de atividade
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -704,9 +744,74 @@ export function AtividadesView({
         {/* TAB 1: INFORMAÇÕES */}
         {activeSection === "informacoes" && (
           <section className="space-y-6">
-            {/* Grid de 2 colunas no topo: Resumo do ano | Distância + Progresso */}
+            {/* Grid de 2 colunas no topo: Distância Total Acumulada | Resumo do ano */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Bloco 1 (esquerda): Resumo do Ano Selecionado */}
+              {/* Bloco 1: Distância Total Acumulada + progresso */}
+              <Card surface={1} className="p-4">
+                <CardContent className="pt-0 pb-0">
+                  <div className="flex items-end gap-4 mb-6">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Distância Total Acumulada
+                      </p>
+                      <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
+                        {formatKm(bikeData.totalMeters + runData.totalMeters)}
+                      </p>
+                    </div>
+                  </div>
+                  {(() => {
+                    const total =
+                      bikeData.totalMeters + runData.totalMeters || 1;
+                    const bikePct = (bikeData.totalMeters / total) * 100;
+                    const runPct = (runData.totalMeters / total) * 100;
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden flex gap-0.5">
+                          <div
+                            style={{ width: `${bikePct}%` }}
+                            className="bg-brand-blue transition-all duration-500"
+                          />
+                          <div
+                            style={{ width: `${runPct}%` }}
+                            className="bg-warning transition-all duration-500"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums">
+                          <div className="flex items-center gap-2">
+                            <span className="size-2.5 rounded-full bg-brand-blue" />
+                            <span className="text-subtle-foreground">
+                              Pedalando:
+                            </span>
+                            <span className="font-bold text-foreground">
+                              {formatKm(bikeData.totalMeters)}
+                            </span>
+                            <span className="text-xs text-subtle-foreground">
+                              ({bikePct.toFixed(0)}%)
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="size-2.5 rounded-full bg-warning" />
+                            <span className="text-subtle-foreground">
+                              Correndo:
+                            </span>
+                            <span className="font-bold text-foreground">
+                              {formatKm(runData.totalMeters)}
+                            </span>
+                            <span className="text-xs text-subtle-foreground">
+                              ({runPct.toFixed(0)}%)
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+
+              {/* Bloco 2: Resumo do Ano Selecionado */}
               <Card surface={1} className="p-4">
                 <CardContent className="pt-0 pb-0">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-4">
@@ -748,74 +853,14 @@ export function AtividadesView({
                   </div>
                 </CardContent>
               </Card>
-
-              {/* Bloco 2 (direita): Distância Total Acumulada + progresso */}
-              <Card surface={1} className="p-4">
-                <CardContent className="pt-0 pb-0">
-                  <div className="flex items-end gap-4 mb-6">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Distância Total Acumulada
-                      </p>
-                      <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
-                        {formatKm(bikeData.totalMeters + runData.totalMeters)}
-                      </p>
-                    </div>
-                  </div>
-                  {(() => {
-                const total = bikeData.totalMeters + runData.totalMeters || 1;
-                const bikePct = (bikeData.totalMeters / total) * 100;
-                const runPct = (runData.totalMeters / total) * 100;
-
-                return (
-                  <div className="space-y-3">
-                    <div className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden flex gap-0.5">
-                      <div
-                        style={{ width: `${bikePct}%` }}
-                        className="bg-brand-blue transition-all duration-500"
-                      />
-                      <div
-                        style={{ width: `${runPct}%` }}
-                        className="bg-warning transition-all duration-500"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums">
-                      <div className="flex items-center gap-2">
-                        <span className="size-2.5 rounded-full bg-brand-blue" />
-                        <span className="text-subtle-foreground">Pedalando:</span>
-                        <span className="font-bold text-foreground">
-                          {formatKm(bikeData.totalMeters)}
-                        </span>
-                        <span className="text-xs text-subtle-foreground">
-                          ({bikePct.toFixed(0)}%)
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="size-2.5 rounded-full bg-warning" />
-                        <span className="text-subtle-foreground">Correndo:</span>
-                        <span className="font-bold text-foreground">
-                          {formatKm(runData.totalMeters)}
-                        </span>
-                        <span className="text-xs text-subtle-foreground">
-                          ({runPct.toFixed(0)}%)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-                </CardContent>
-              </Card>
             </div> {/* fecha grid 2 colunas */}
 
 
-            {/* Bloco 3: Lista de Recordes (MAIOR PEDAL e MAIOR CORRIDA) */}
-            <div className="divide-y divide-border">
-              <ModalityRecordListItem
+            {/* 3. Recordes: MAIOR PEDAL e MAIOR CORRIDA como cards com rota GPX */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <ModalityRecordCard
                 label="MAIOR PEDAL"
-                icon={<ModalityIcon type="Ride" className="size-5 text-subtle-foreground shrink-0" />}
+                type="Ride"
                 isBike={true}
                 distanceMeters={bikeData.maxActivityDistance}
                 averageSpeed={bikeData.maxActivityAverageSpeed}
@@ -823,11 +868,12 @@ export function AtividadesView({
                 totalElevationGain={bikeData.maxActivityTotalElevationGain}
                 startDate={bikeData.maxActivityStartDate}
                 activityId={bikeData.maxActivityId}
+                mapPolyline={bikeData.maxActivityMapPolyline}
                 _activityName={bikeData.maxActivityName}
               />
-              <ModalityRecordListItem
+              <ModalityRecordCard
                 label="MAIOR CORRIDA"
-                icon={<ModalityIcon type="Run" className="size-5 text-subtle-foreground shrink-0" />}
+                type="Run"
                 isBike={false}
                 distanceMeters={runData.maxActivityDistance}
                 averageSpeed={runData.maxActivityAverageSpeed}
@@ -835,6 +881,7 @@ export function AtividadesView({
                 totalElevationGain={runData.maxActivityTotalElevationGain}
                 startDate={runData.maxActivityStartDate}
                 activityId={runData.maxActivityId}
+                mapPolyline={runData.maxActivityMapPolyline}
                 _activityName={runData.maxActivityName}
               />
             </div>
