@@ -14,6 +14,10 @@ export interface StravaStreams {
 export interface StravaMapProps {
   mapPolyline: string | null
   streams?: Record<string, StravaStream>
+  /** Altura do container (Tailwind classes). Default: h-[460px]. */
+  height?: string
+  /** Modo compacto (cards): oculta controles e usa a altura informada. */
+  compact?: boolean
 }
 
 export interface ParcelaComDetalhes extends Parcela {

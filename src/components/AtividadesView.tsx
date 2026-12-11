@@ -11,7 +11,7 @@ import {
 } from "@/actions/atividades";
 import { fetchGear, GearItem } from "@/actions/gear";
 import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
-import { RoutePolyline } from "@/components/atividades/RoutePolyline";
+import StravaMap from "@/components/StravaMap";
 import { ModalityIcon } from "@/components/atividades/ModalityIcon";
 import {
   DropdownMenu,
@@ -360,8 +360,8 @@ function ModalityRecordCard({
           </div>
         </div>
 
-        {/* Rota tracejada (GPX / polyline do treino recorde) */}
-        <RoutePolyline mapPolyline={mapPolyline} className="mb-4" />
+        {/* Rota do percurso (componente existente de mapa/rota do Strava) */}
+        <StravaMap mapPolyline={mapPolyline} height="h-44" compact />
 
         {/* Métricas da atividade */}
         <div className="space-y-1.5">

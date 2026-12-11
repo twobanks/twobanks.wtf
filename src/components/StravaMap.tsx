@@ -40,6 +40,8 @@ function formatTime(seconds: number) {
 export default function StravaMap({
   mapPolyline,
   streams,
+  height = "h-[460px]",
+  compact = false,
 }: StravaMapProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -450,7 +452,7 @@ ${trkpts}
 
   if (!coordinates.length) {
     return (
-      <div className="h-[460px] w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl">
+      <div className={`${height} w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl`}>
         Esta atividade não possui dados de mapa.
       </div>
     )
@@ -459,7 +461,7 @@ ${trkpts}
   // Fallback discreto quando o token do Mapbox não está configurado
   if (!hasMapboxToken && coordinates.length) {
     return (
-      <div className="h-[460px] w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl border border-border">
+      <div className={`${height} w-full flex items-center justify-center bg-surface-1 text-subtle-foreground rounded-2xl border border-border`}>
         <p className="text-xs sm:text-sm leading-relaxed text-center px-4">
           NEXT_PUBLIC_MAPBOX_TOKEN não definido. Configure a variável de
           ambiente para exibir o mapa.
@@ -471,7 +473,7 @@ ${trkpts}
   return (
     <div 
       ref={wrapperRef} 
-      className="h-[460px] w-full overflow-hidden relative bg-background rounded-2xl"
+      className={`${height} w-full overflow-hidden relative bg-background rounded-2xl`}
     >
       <style jsx global>{`
         .strava-map-popup .mapboxgl-popup-content {
@@ -484,7 +486,8 @@ ${trkpts}
         }
       `}</style>
 
-      <div className="absolute top-4 right-4 z-10 flex flex-col gap-1 p-1 bg-surface-1/90 backdrop-blur-md border border-border rounded-xl shadow-lg">
+      {!compact && (
+        <div className="absolute top-4 right-4 z-10 flex flex-col gap-1 p-1 bg-surface-1/90 backdrop-blur-md border border-border rounded-xl shadow-lg">
         <button
           type="button"
           onClick={handleToggle3D}
@@ -563,6 +566,7 @@ ${trkpts}
           {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
         </button>
       </div>
+      )}
 
       <div ref={containerRef} className="w-full h-full" />
     </div>
