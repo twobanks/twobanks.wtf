@@ -549,7 +549,7 @@ export function AtividadesView({
                   const activeModality = MODALITY_OPTIONS.find((m) => m.key === modality);
                   const modBadge =
                     tab && typeof tab.badge === "number" ? (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] tabular-nums text-muted-foreground bg-muted">
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-semibold text-white bg-brand-blue">
                         {tab.badge}
                       </span>
                     ) : null;
@@ -607,7 +607,12 @@ export function AtividadesView({
                   {sectionTabs.map((tab) => {
                     const Icon = tab.icon;
                     const isActive = activeSection === tab.key;
-                    const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
+                    const badge =
+                      typeof tab.badge === "number" ? (
+                        <span className="ml-1 px-1 py-0.5 rounded-full text-[10px] font-semibold text-white bg-brand-blue">
+                          {tab.badge}
+                        </span>
+                      ) : null;
                     return (
                       <DropdownMenuItem
                         key={tab.key}
