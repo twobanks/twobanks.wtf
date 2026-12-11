@@ -21,13 +21,14 @@ import type { WorkoutSummaryItem } from "@/actions/atividades";
 
 const WEEKDAY_LABELS = ["S", "T", "Q", "Q", "S", "S", "D"];
 
-// 4 n\u00edveis de intensidade + estado vazio, baseados nos tokens do tema.
+// Cor \u00fanica do sistema (azul da marca) para todas as c\u00e9lulas com atividade.
+// A distin\u00e7\u00e3o de intensidade fica por opacidade, mantendo a mesma base de cor.
 const HEATMAP_LEVELS = [
   "bg-surface-2 border border-transparent", // 0 vazio
-  "bg-success-subtle", // 1
-  "bg-success", // 2
-  "bg-brand-blue", // 3
-  "bg-brand-pink", // 4
+  "bg-brand-blue/30", // 1
+  "bg-brand-blue/50", // 2
+  "bg-brand-blue/70", // 3
+  "bg-brand-blue", // 4
 ] as const;
 
 function getSaoPauloDateKey(date: Date): string {
@@ -322,6 +323,16 @@ function HeatmapCell({
                 <span className="text-muted-foreground">
                   {count} treino{count > 1 ? "s" : ""}
                 </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="font-medium text-foreground truncate">
+                  {dayWorkouts[0]?.name ?? "Atividade"}
+                </span>
+                {dayWorkouts[0]?.type && (
+                  <span className="text-[10px] text-muted-foreground">
+                    &middot; {dayWorkouts[0].type}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1">
                 <MapPin className="size-2.5 text-muted-foreground shrink-0" />

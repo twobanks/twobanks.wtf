@@ -143,8 +143,11 @@ export async function fetchAllWorkoutsForYear({
   const rows = await db
     .select({
       id: stravaWorkouts.id,
+      name: stravaWorkouts.name,
+      type: stravaWorkouts.type,
       distance: stravaWorkouts.distance,
       movingTime: stravaWorkouts.movingTime,
+      averageSpeed: stravaWorkouts.averageSpeed,
       startDate: stravaWorkouts.startDate,
     })
     .from(stravaWorkouts)
@@ -160,11 +163,11 @@ export async function fetchAllWorkoutsForYear({
 
   return rows.map((row) => ({
     id: row.id,
-    name: "",
-    type: null,
+    name: row.name ?? "",
+    type: row.type ?? null,
     distance: row.distance,
     movingTime: row.movingTime,
-    averageSpeed: null,
+    averageSpeed: row.averageSpeed ?? null,
     totalElevationGain: null,
     startDate: row.startDate,
   }));
