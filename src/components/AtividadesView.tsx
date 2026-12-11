@@ -23,6 +23,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   ArrowUpRight,
   Activity,
@@ -704,62 +705,62 @@ export function AtividadesView({
             {/* Grid de 2 colunas no topo: Resumo do ano | Distância + Progresso */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Bloco 1 (esquerda): Resumo do Ano Selecionado */}
-              <div className="space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
-                  Resumo de {selectedYear}
-                </h3>
+              <Card surface={1} className="p-4">
+                <CardContent className="pt-0 pb-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-4">
+                    Resumo de {selectedYear}
+                  </h3>
+                  <div className="space-y-3">
+                    {modality !== "corrida" && (
+                      <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Pedalando em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-foreground">
+                          {formatKm(selectedYearBikeMeters)}
+                        </span>
+                      </div>
+                    )}
 
-                <div className="divide-y divide-border border-y border-border">
-                  {modality !== "corrida" && (
-                    <div className="py-4 flex items-center justify-between">
-                      <span className="text-sm font-medium text-subtle-foreground">
-                        Pedalando em {selectedYear}
-                      </span>
-                      <span className="text-lg font-bold tabular-nums text-foreground">
-                        {formatKm(selectedYearBikeMeters)}
-                      </span>
-                    </div>
-                  )}
+                    {modality !== "bike" && (
+                      <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Correndo em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-foreground">
+                          {formatKm(selectedYearRunMeters)}
+                        </span>
+                      </div>
+                    )}
 
-                  {modality !== "bike" && (
-                    <div className="py-4 flex items-center justify-between">
-                      <span className="text-sm font-medium text-subtle-foreground">
-                        Correndo em {selectedYear}
-                      </span>
-                      <span className="text-lg font-bold tabular-nums text-foreground">
-                        {formatKm(selectedYearRunMeters)}
-                      </span>
-                    </div>
-                  )}
-
-                  {modality === "todas" && (
-                    <div className="py-4 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-foreground">
-                        Total em {selectedYear}
-                      </span>
-                      <span className="text-xl font-bold tabular-nums text-brand-blue">
-                        {formatKm(selectedYearTotalMeters)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
+                    {modality === "todas" && (
+                      <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
+                        <span className="text-sm font-semibold text-foreground">
+                          Total em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-brand-blue">
+                          {formatKm(selectedYearTotalMeters)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Bloco 2 (direita): Distância Total Acumulada + progresso */}
-              <div className="space-y-6">
-                <div className="border-b border-border pb-6">
-                <div className="flex items-end gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-brand-blue">
-                      Distância Total Acumulada
-                    </p>
-                    <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
-                      {formatKm(bikeData.totalMeters + runData.totalMeters)}
-                    </p>
+              <Card surface={1} className="p-4">
+                <CardContent className="pt-0 pb-0">
+                  <div className="flex items-end gap-4 mb-6">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Distância Total Acumulada
+                      </p>
+                      <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
+                        {formatKm(bikeData.totalMeters + runData.totalMeters)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </div>
-              {(() => {
+                  {(() => {
                 const total = bikeData.totalMeters + runData.totalMeters || 1;
                 const bikePct = (bikeData.totalMeters / total) * 100;
                 const runPct = (runData.totalMeters / total) * 100;
@@ -803,8 +804,8 @@ export function AtividadesView({
                   </div>
                 );
               })()}
-            </div>
-
+                </CardContent>
+              </Card>
             </div> {/* fecha grid 2 colunas */}
 
 
