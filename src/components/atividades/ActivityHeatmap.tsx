@@ -146,6 +146,22 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
   const todayKey = getSaoPauloDateKey(new Date());
   const activeDays = dayStats.size;
 
+  // Rótulos dos meses alinhados à semana do ano em que cada mês começa.
+  // Coluna 1 é reservada aos rótulos dos dias da semana, portanto as semanas
+  // começam na coluna 2 do grid.
+  const MONTH_LABELS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const monthLabels: { label: string; col: number }[] = [];
+  let lastMonth = -1;
+  weeks.forEach((week, weekIdx) => {
+    week.forEach((day) => {
+      const m = day.getMonth();
+      if (m !== lastMonth) {
+        monthLabels.push({ label: MONTH_LABELS[m], col: weekIdx + 2 });
+        lastMonth = m;
+      }
+    });
+  });
+
   return (
     <TooltipProvider>
       <Card className="w-full">
@@ -178,46 +194,55 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <div className="min-w-[320px] grid grid-cols-[auto_1fr] items-start gap-2">
-                {/* R\u00f3tulos dos dias da semana (linhas) */}
-                <div className="flex flex-col gap-1.5 pr-1">
-                  {WEEKDAY_LABELS.map((label, idx) => (
-                    <div
-                      key={`weekday-${idx}`}
-                      className="text-[9px] text-center text-subtle-foreground font-medium"
-                    >
-                      {label}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Cada semana \u00e9 uma coluna de 7 c\u00e9lulas */}
+            {/* Grade anual: colunas = semanas, linhas = dias da semana.
+                 Sem overflow horizontal: não há overflow-x-auto nem largura
+                 mínima fixa; as colunas encolhem proporcionalmente e as
+                 células permanecem quadradas (aspect-square) com gap nítido. */}
+            <div
+              className="grid gap-1 min-w-0"
+              style={{
+                gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {/* Cabeçalho dos meses (linha 1) alinhado à semana de início de cada mês */}
+              {monthLabels.map((m, i) => (
                 <div
-                  className="grid gap-1.5"
-                  style={{
-                    gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 22px))`,
-                  }}
+                  key={i}
+                  className="text-[9px] text-center text-subtle-foreground font-medium"
+                  style={{ gridColumn: m.col, gridRow: 1 }}
                 >
-                  {weeks.map((week) => (
+                  {m.label}
+                </div>
+              ))}
+
+              {/* Rótulos dos dias da semana (coluna 1) + células (linhas 2..8) */}
+              {WEEKDAY_LABELS.map((label, dayIdx) => (
+                <>
+                  <div
+                    key={`weekday-${dayIdx}`}
+                    className="text-[9px] text-center text-subtle-foreground font-medium"
+                    style={{ gridColumn: 1, gridRow: dayIdx + 2 }}
+                  >
+                    {label}
+                  </div>
+                  {weeks.map((week, weekIdx) => (
                     <div
                       key={week[0].getTime()}
-                      className="flex flex-col gap-1.5"
+                      style={{ gridColumn: weekIdx + 2, gridRow: dayIdx + 2 }}
+                      className="min-w-0"
                     >
-                      {week.map((day) => (
-                        <HeatmapCell
-                          key={day.getTime()}
-                          day={day}
-                          workoutsByDay={workoutsByDay}
-                          dayStats={dayStats}
-                          levelFor={levelFor}
-                          todayKey={todayKey}
-                        />
-                      ))}
+                      <HeatmapCell
+                        key={week[dayIdx].getTime()}
+                        day={week[dayIdx]}
+                        workoutsByDay={workoutsByDay}
+                        dayStats={dayStats}
+                        levelFor={levelFor}
+                        todayKey={todayKey}
+                      />
                     </div>
                   ))}
-                </div>
-              </div>
+                </>
+              ))}
             </div>
           </div>
         </CardContent>
@@ -268,14 +293,14 @@ function HeatmapCell({
             className="block"
           >
             <div
-              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md transition-colors ${HEATMAP_LEVELS[level]} ${
+              className={`w-full h-full aspect-square rounded-md transition-colors ${HEATMAP_LEVELS[level]} ${
                 isToday ? "ring-1 ring-ring" : ""
               }`}
             />
           </Link>
         ) : (
           <div
-            className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md border border-transparent ${HEATMAP_LEVELS[level]}`}
+            className={`w-full h-full aspect-square rounded-md border border-transparent ${HEATMAP_LEVELS[level]}`}
           />
         )}
       </TooltipTrigger>
