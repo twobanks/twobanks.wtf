@@ -348,61 +348,63 @@ function ModalityRecordCard({
   ];
 
   return (
-    <Card surface={1} className="pt-0 px-4 pb-4">
+    <Card surface={1} className="overflow-hidden p-0 rounded-xl">
       <CardContent className="pt-0 pb-0">
-        {/* Rota do percurso no topo: 100% largura, sem borda, encosta no topo do card */}
+        {/* Rota do percurso no topo: full-bleed 100% largura, sem borda, encosta no topo do card */}
         <RoutePolyline
           mapPolyline={mapPolyline}
           borderless
-          className="mt-0"
+          className="mt-0 rounded-none"
         />
 
-        {/* Cabeçalho: título e ícone da modalidade em linha com justify-between */}
-        <div className="flex items-center justify-between gap-2 mt-3 mb-2">
-          <span className="font-semibold text-sm text-foreground leading-none">
-            {title}
-          </span>
-          <ModalityIcon type={type} className="size-5 shrink-0" />
-        </div>
+        <div className="px-5 pb-5 pt-4">
+          {/* Cabeçalho: título e ícone da modalidade em linha com justify-between */}
+          <div className="flex items-center justify-between gap-2 mt-4 mb-4">
+            <span className="font-semibold text-sm text-foreground leading-none">
+              {title}
+            </span>
+            <ModalityIcon type={type} className="size-5 shrink-0" />
+          </div>
 
-        {/* Métricas da atividade */}
-        <div className="space-y-1.5">
-          {metricRows.map((row) => (
-            <div
-              key={row.label}
-              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-border/60 bg-surface-1/50"
-            >
-              <div className="flex items-center gap-1.5">
-                {row.icon}
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {row.label}
+          {/* Métricas da atividade */}
+          <div className="space-y-2">
+            {metricRows.map((row) => (
+              <div
+                key={row.label}
+                className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-border/60 bg-surface-1/50"
+              >
+                <div className="flex items-center gap-1.5">
+                  {row.icon}
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {row.label}
+                  </span>
+                </div>
+                <span className="font-semibold text-foreground tabular-nums text-right">
+                  {row.value}
                 </span>
               </div>
-              <span className="font-semibold text-foreground tabular-nums text-right">
-                {row.value}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
 
-        {/* Link do Strava alinhado à direita na base */}
-        <div className="mt-3 flex justify-end">
-          {stravaUrl ? (
-            <a
-              href={stravaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Ver atividade ${title} no Strava`}
-              className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider transition-colors hover:text-brand-blue"
-            >
-              Ver atividade no Strava
-              <ArrowUpRight className="size-3.5" />
-            </a>
-          ) : (
-            <p className="mt-3 text-[11px] text-muted-foreground uppercase tracking-wider">
-              Sem registro de atividade
-            </p>
-          )}
+          {/* Link do Strava alinhado à direita na base */}
+          <div className="mt-4 flex justify-end">
+            {stravaUrl ? (
+              <a
+                href={stravaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ver atividade ${title} no Strava`}
+                className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider transition-colors hover:text-brand-blue"
+              >
+                Ver atividade no Strava
+                <ArrowUpRight className="size-3.5" />
+              </a>
+            ) : (
+              <p className="mt-4 text-[11px] text-muted-foreground uppercase tracking-wider">
+                Sem registro de atividade
+              </p>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

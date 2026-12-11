@@ -99,8 +99,8 @@ export function RoutePolyline({
     return (
       <div
         className={cn(
-          "h-44 w-full flex items-center justify-center rounded-lg bg-background text-[10px] text-muted-foreground",
-          borderless ? "border-0" : "border border-border/60",
+          "h-44 w-full flex items-center justify-center bg-background text-[10px] text-muted-foreground",
+          borderless ? "rounded-none border-0" : "rounded-lg border border-border/60",
           className
         )}
       >
@@ -112,8 +112,8 @@ export function RoutePolyline({
   return (
     <div
       className={cn(
-        "h-44 w-full rounded-lg bg-background overflow-hidden",
-        borderless ? "border-0" : "border border-border",
+        "h-44 w-full bg-background overflow-hidden",
+        borderless ? "rounded-none border-0" : "rounded-lg border border-border",
         className
       )}
     >
