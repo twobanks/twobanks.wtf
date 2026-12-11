@@ -66,8 +66,8 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
   // Usa safeDistanceMeters para não quebrar em valores não numéricos de `distance`.
   const yearly = db
     .select({
-      year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`,
-      meters: sql<number>`SUM(${safeDistanceMeters})`,
+      year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`.as("year"),
+      meters: sql<number>`SUM(${safeDistanceMeters})`.as("meters"),
     })
     .from(stravaWorkouts)
     .where(
