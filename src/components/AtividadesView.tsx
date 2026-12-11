@@ -15,6 +15,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -26,6 +31,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Check as CheckIcon,
   Footprints,
   List,
   MapPin,
@@ -173,89 +179,6 @@ function formatDate(isoOrDate: string) {
   return `${d}/${m}/${y}`;
 }
 
-function UnifiedFiltersBar({
-  modality,
-  onModalityChange,
-  showYear,
-  years,
-  selectedYear,
-  onYearChange,
-}: {
-  modality: TabType;
-  onModalityChange: (next: TabType) => void;
-  showYear: boolean;
-  years: string[];
-  selectedYear: string;
-  onYearChange: (nextYear: string) => void;
-}) {
-  return (
-    <div className="inline-flex items-center p-1.5 rounded-xl bg-surface-1 border border-border">
-      <div
-        role="group"
-        aria-label="Filtrar por modalidade"
-        className="inline-flex items-center"
-      >
-        {MODALITY_OPTIONS.map((opt) => {
-          const Icon = opt.icon;
-          const isActive = modality === opt.key;
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => onModalityChange(opt.key)}
-              title={opt.label}
-              aria-label={opt.label}
-              aria-pressed={isActive}
-              className={`inline-flex items-center justify-center px-3.5 py-2 rounded-lg transition-colors cursor-pointer ${
-                isActive
-                  ? "bg-surface-2 text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon
-                className={`size-4 sm:size-[18px] shrink-0 transition-opacity ${
-                  isActive ? "opacity-100" : "opacity-60 hover:opacity-100"
-                }`}
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      {showYear && (
-        <>
-          <div
-            aria-hidden="true"
-            className="h-5 w-px bg-surface-2 mx-1.5"
-          />
-
-          <label
-            title="Selecionar ano"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-subtle-foreground hover:bg-surface-2/60 transition-colors cursor-pointer"
-          >
-            <Calendar className="size-4 text-subtle-foreground shrink-0" />
-            <select
-              value={selectedYear}
-              onChange={(e) => onYearChange(e.target.value)}
-              className="bg-transparent font-semibold text-foreground focus:outline-none cursor-pointer"
-              aria-label="Selecionar ano"
-            >
-              {years.map((yr) => (
-                <option
-                  key={yr}
-                  value={yr}
-                  className="bg-surface-1 text-foreground"
-                >
-                  {yr}
-                </option>
-              ))}
-            </select>
-          </label>
-        </>
-      )}
-    </div>
-  );
-}
 
 function ActivityRowItem({
   href,
@@ -456,6 +379,7 @@ export function AtividadesView({
   const [modality, setModality] = useState<TabType>("todas");
   const [selectedYear, setSelectedYear] = useState<string>(defaultYear);
   const currentYear = String(new Date().getFullYear());
+  const years = availableYears;
   const [fetchedWorkouts, setFetchedWorkouts] =
     useState<WorkoutSummaryItem[] | null>(null);
   const [fetchedYear, setFetchedYear] = useState<string>(currentYear);
@@ -546,18 +470,7 @@ export function AtividadesView({
     });
   }
 
-  function handleModalityChange(nextModality: TabType) {
-    if (nextModality === modality) return;
-    setModality(nextModality);
-    loadWorkouts(nextModality, selectedYear, 1);
-    loadRaces(nextModality);
-  }
 
-  function handleYearChange(nextYear: string) {
-    if (nextYear === selectedYear) return;
-    setSelectedYear(nextYear);
-    loadWorkouts(modality, nextYear, 1);
-  }
 
   function handlePageChange(nextPage: number) {
     if (
@@ -615,66 +528,135 @@ export function AtividadesView({
   return (
     <div className="w-full">
       {/* Barra fixa abaixo do Header */}
+      {/* Cápsula do cabeçalho: título + dropdown único com seções e filtros */}
       <div className="sticky top-28 sm:top-36 z-30 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
-          {/* Linha 1: Título da página + dropdown de seção + filtros (justify-between) */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full sm:w-auto">
-            <div className="flex items-center gap-4">
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-                Treinos
-              </h1>
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <button
-                    type="button"
-                    aria-label="Seção ativa"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-subtle-foreground hover:bg-surface-2/60 transition-colors cursor-pointer"
-                  >
-                    <span className="whitespace-nowrap">
-                      {sectionTabs.find((t) => t.key === activeSection)?.label}
-                    </span>
-                    <ChevronDown className="size-3.5 text-subtle-foreground shrink-0" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  {sectionTabs.map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = activeSection === tab.key;
-                    const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
+          <div className="flex items-center justify-between gap-4 w-full sm:w-auto">
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              Treinos
+            </h1>
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <button
+                  type="button"
+                  aria-label="Navegação e filtros"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-surface-1 text-xs sm:text-sm font-medium text-subtle-foreground hover:bg-surface-2 transition-colors cursor-pointer"
+                >
+                  {(() => {
+                    const tab = sectionTabs.find((t) => t.key === activeSection);
+                    const activeModality = MODALITY_OPTIONS.find((m) => m.key === modality);
+                    const yearFilter = selectedYear !== defaultYear ? ` · ${selectedYear}` : "";
+                    const modFilter = modality !== "todas" ? ` · ${activeModality?.label}` : "";
                     return (
-                      <DropdownMenuItem
-                        key={tab.key}
-                        onClick={() => setActiveSection(tab.key)}
-                        className={`flex items-center gap-1.5 ${
-                          isActive ? "text-brand-blue" : ""
-                        }`}
-                      >
-                        <Icon className="size-3.5 shrink-0" />
-                        <span className="whitespace-nowrap">{tab.label}{badge}</span>
-                        {isActive && (
-                          <span className="ml-auto text-[10px] text-brand-blue">
-                            Ativo
+                      <>
+                        {tab && (
+                          <>
+                            <tab.icon className="size-3.5 shrink-0 text-brand-blue" />
+                            <span className="whitespace-nowrap font-medium text-foreground">
+                              {tab.label}{typeof tab.badge === "number" ? ` · ${tab.badge}` : ""}
+                            </span>
+                          </>
+                        )}
+                        {(modFilter || yearFilter) && (
+                          <span className="ml-2 whitespace-nowrap text-[10px] text-muted-foreground">
+                            {modFilter}{yearFilter}
                           </span>
                         )}
-                      </DropdownMenuItem>
+                        <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 ml-2" />
+                      </>
                     );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <div className="flex items-center justify-end">
-              <UnifiedFiltersBar
-                modality={modality}
-                onModalityChange={handleModalityChange}
-                showYear={activeSection !== "provas" && activeSection !== "equipamentos"}
-                years={availableYears}
-                selectedYear={selectedYear}
-                onYearChange={handleYearChange}
-              />
-            </div>
-          </div>
+                  })()}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {/* Grupo 1: Visualização / Seções */}
+                <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Visualização
+                </DropdownMenuLabel>
+                {sectionTabs.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeSection === tab.key;
+                  const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
+                  return (
+                    <DropdownMenuItem
+                      key={tab.key}
+                      onClick={() => {
+                        setActiveSection(tab.key);
+                        // Se mudar para equipamentos/provas, não mostra filtro de ano
+                        if (tab.key === "equipamentos" || tab.key === "provas") {
+                          // mantém selectedYear mas não aplica
+                        }
+                      }}
+                      className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                    >
+                      <Icon className="size-3.5 shrink-0" />
+                      <span className="whitespace-nowrap">{tab.label}{badge}</span>
+                      {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                    </DropdownMenuItem>
+                  );
+                })}
+
+                <DropdownMenuSeparator className="my-1" />
+
+                {/* Grupo 2: Filtros */}
+                <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Filtros
+                </DropdownMenuLabel>
+
+                {/* Modalidade */}
+                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground">Modalidade</DropdownMenuLabel>
+                {MODALITY_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const isActive = modality === opt.key;
+                  return (
+                    <DropdownMenuItem
+                      key={opt.key}
+                      onClick={() => {
+                        setModality(opt.key);
+                        loadWorkouts(opt.key, selectedYear, 1);
+                        loadRaces(opt.key);
+                      }}
+                      className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                    >
+                      <Icon className={`size-3.5 shrink-0 ${isActive ? "opacity-100" : "opacity-60"}`} />
+                      <span className="whitespace-nowrap">{opt.label}</span>
+                      {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                    </DropdownMenuItem>
+                  );
+                })}
+
+                {/* Período / Ano */}
+                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground mt-2">Período</DropdownMenuLabel>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-sm text-foreground">
+                    <Calendar className="size-3.5 shrink-0 text-subtle-foreground" />
+                    <span className="whitespace-nowrap">{selectedYear}</span>
+                    <ChevronRight className="ml-auto size-3.5 shrink-0 text-subtle-foreground" />
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {years.map((yr) => {
+                      const isActive = selectedYear === yr;
+                      return (
+                        <DropdownMenuItem
+                          key={yr}
+                          onClick={() => {
+                            setSelectedYear(yr);
+                            loadWorkouts(modality, yr, 1);
+                          }}
+                          className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                        >
+                          <span className="whitespace-nowrap">{yr}</span>
+                          {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
+      </div>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
         {/* TAB 1: INFORMAÇÕES */}
