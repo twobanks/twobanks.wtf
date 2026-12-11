@@ -17,7 +17,7 @@ const PADDING = 16;
 /**
  * Componente leve em SVG puro que desenha apenas o traçado sólido da
  * polyline da atividade (`mapPolyline`), sobre um fundo sólido neutro do
- * sistema (`bg-surface-2`). Sem mapa de fundo, sem cidades, sem marca
+ * sistema (`bg-background`). Sem mapa de fundo, sem cidades, sem marca
  * d'água do Mapbox e sem tooltip/interatividade.
  *
  * Correções:
@@ -63,23 +63,23 @@ export function RoutePolyline({
       const spanX = maxX - minX || 1;
       const spanY = maxY - minY || 1;
 
-      const innerWidth = VIEWBOX_WIDTH - 2 * PADDING; // 288
-      const innerHeight = VIEWBOX_HEIGHT - 2 * PADDING; // 108
+      const scale = Math.min(
+        (VIEWBOX_WIDTH - 2 * PADDING) / spanX,
+        (VIEWBOX_HEIGHT - 2 * PADDING) / spanY
+      );
 
-      const scale = Math.min(innerWidth / spanX, innerHeight / spanY);
-
-      // Centraliza o percurso dentro do viewBox com padding fixo.
-      const offsetX =
-        PADDING + (innerWidth - spanX * scale) / 2 - minX * scale;
-      const offsetY =
-        PADDING + (innerHeight - spanY * scale) / 2 - minY * scale;
+      // Centralização exata do bounding box dentro do viewBox.
+      const scaledWidth = spanX * scale;
+      const scaledHeight = spanY * scale;
+      const offsetX = (VIEWBOX_WIDTH - scaledWidth) / 2;
+      const offsetY = (VIEWBOX_HEIGHT - scaledHeight) / 2;
 
       // Coordenadas determinísticas (toFixed) -> zero hydration mismatch.
       const d = projected
         .map(([x, y], i) => {
-          const nx = x * scale + offsetX;
-          const ny = y * scale + offsetY;
-          return `${i === 0 ? "M" : "L"}${nx.toFixed(2)} ${ny.toFixed(2)}`;
+          const px = offsetX + (x - minX) * scale;
+          const py = offsetY + (y - minY) * scale;
+          return `${i === 0 ? "M" : "L"}${px.toFixed(2)} ${py.toFixed(2)}`;
         })
         .join(" ");
 
@@ -94,7 +94,7 @@ export function RoutePolyline({
     return (
       <div
         className={cn(
-          "h-44 w-full flex items-center justify-center rounded-lg border border-border/60 bg-surface-2 text-[10px] text-muted-foreground",
+          "h-44 w-full flex items-center justify-center rounded-lg border border-border/60 bg-background text-[10px] text-muted-foreground",
           className
         )}
       >
@@ -106,7 +106,7 @@ export function RoutePolyline({
   return (
     <div
       className={cn(
-        "h-44 w-full rounded-lg border border-border bg-surface-2 overflow-hidden",
+        "h-44 w-full rounded-lg border border-border bg-background overflow-hidden",
         className
       )}
     >
