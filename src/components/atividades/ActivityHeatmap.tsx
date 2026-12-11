@@ -2,7 +2,7 @@
 
 import { Activity, MapPin, Timer } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { formatDateBr, formatKm } from "@/lib/utils";
 import {
   Card,
@@ -217,7 +217,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
 
               {/* Rótulos dos dias da semana (coluna 1) + células (linhas 2..8) */}
               {WEEKDAY_LABELS.map((label, dayIdx) => (
-                <>
+                <Fragment key={`weekday-row-${dayIdx}`}>
                   <div
                     key={`weekday-${dayIdx}`}
                     className="text-[9px] text-center text-subtle-foreground font-medium"
@@ -241,7 +241,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                       />
                     </div>
                   ))}
-                </>
+                </Fragment>
               ))}
             </div>
           </div>
