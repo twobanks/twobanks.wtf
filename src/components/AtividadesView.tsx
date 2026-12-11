@@ -589,9 +589,6 @@ export function AtividadesView({
                             </span>
                           </div>
                         )}
-                        {!(modality !== "todas" || selectedYear !== defaultYear) && (
-                          <Activity className="size-3 shrink-0 text-muted-foreground" />
-                        )}
                         <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 ml-1" />
                       </div>
                     </>
@@ -599,101 +596,92 @@ export function AtividadesView({
                 })()}
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-
                 {/* Grupo 1: Visualização / Seções */}
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Visualização
                   </DropdownMenuLabel>
-
-                {sectionTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeSection === tab.key;
-                  const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
-                  return (
-                    <DropdownMenuItem
-                      key={tab.key}
-                      onClick={() => {
-                        setActiveSection(tab.key);
-                        // Se mudar para equipamentos/provas, não mostra filtro de ano
-                        if (tab.key === "equipamentos" || tab.key === "provas") {
-                          // mantém selectedYear mas não aplica
-                        }
-                      }}
-                      className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
-                    >
-                      <Icon className="size-3.5 shrink-0" />
-                      <span className="whitespace-nowrap">{tab.label}{badge}</span>
-                      {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
-                    </DropdownMenuItem>
-                  );
-                })}
-
-
+                  {sectionTabs.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeSection === tab.key;
+                    const badge = typeof tab.badge === "number" ? ` · ${tab.badge}` : "";
+                    return (
+                      <DropdownMenuItem
+                        key={tab.key}
+                        onClick={() => {
+                          setActiveSection(tab.key);
+                          if (tab.key === "equipamentos" || tab.key === "provas") {
+                            // mantém selectedYear mas não aplica
+                          }
+                        }}
+                        className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                      >
+                        <Icon className="size-3.5 shrink-0" />
+                        <span className="whitespace-nowrap">{tab.label}{badge}</span>
+                        {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                      </DropdownMenuItem>
+                    );
+                  })}
                 </DropdownMenuGroup>
-
-                <DropdownMenuSeparator className="my-1" />
-
-                {/* Grupo 2: Filtros */}
-                <DropdownMenuGroup>
-
-
-                {/* Grupo 2: Filtros */}
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Filtros
-                </DropdownMenuLabel>
-
-                {/* Modalidade */}
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground">Modalidade</DropdownMenuLabel>
-                {MODALITY_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
-                  const isActive = modality === opt.key;
-                  return (
-                    <DropdownMenuItem
-                      key={opt.key}
-                      onClick={() => {
-                        setModality(opt.key);
-                        loadWorkouts(opt.key, selectedYear, 1);
-                        loadRaces(opt.key);
-                      }}
-                      className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
-                    >
-                      <Icon className={`size-3.5 shrink-0 ${isActive ? "opacity-100" : "opacity-60"}`} />
-                      <span className="whitespace-nowrap">{opt.label}</span>
-                      {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
-                    </DropdownMenuItem>
-                  );
-                })}
-
-                {/* Período / Ano */}
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground mt-2">Período</DropdownMenuLabel>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-sm text-foreground">
-                    <Calendar className="size-3.5 shrink-0 text-subtle-foreground" />
-                    <span className="whitespace-nowrap">{selectedYear}</span>
-                    <ChevronRight className="ml-auto size-3.5 shrink-0 text-subtle-foreground" />
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {years.map((yr) => {
-                      const isActive = selectedYear === yr;
-                      return (
-                        <DropdownMenuItem
-                          key={yr}
-                          onClick={() => {
-                            setSelectedYear(yr);
-                            loadWorkouts(modality, yr, 1);
-                          }}
-                          className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
-                        >
-                          <span className="whitespace-nowrap">{yr}</span>
-                          {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                </DropdownMenuGroup>
+                {activeSection !== "equipamentos" && (
+                  <>
+                    <DropdownMenuSeparator className="my-1" />
+                    {/* Grupo 2: Filtros */}
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Filtros
+                      </DropdownMenuLabel>
+                      {/* Modalidade */}
+                      <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground">Modalidade</DropdownMenuLabel>
+                      {MODALITY_OPTIONS.map((opt) => {
+                        const Icon = opt.icon;
+                        const isActive = modality === opt.key;
+                        return (
+                          <DropdownMenuItem
+                            key={opt.key}
+                            onClick={() => {
+                              setModality(opt.key);
+                              loadWorkouts(opt.key, selectedYear, 1);
+                              loadRaces(opt.key);
+                            }}
+                            className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                          >
+                            <Icon className={`size-3.5 shrink-0 ${isActive ? "opacity-100" : "opacity-60"}`} />
+                            <span className="whitespace-nowrap">{opt.label}</span>
+                            {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                          </DropdownMenuItem>
+                        );
+                      })}
+                      {/* Período / Ano */}
+                      <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-subtle-foreground mt-2">Período</DropdownMenuLabel>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-sm text-foreground">
+                          <Calendar className="size-3.5 shrink-0 text-subtle-foreground" />
+                          <span className="whitespace-nowrap">{selectedYear}</span>
+                          <ChevronRight className="ml-auto size-3.5 shrink-0 text-subtle-foreground" />
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                          {years.map((yr) => {
+                            const isActive = selectedYear === yr;
+                            return (
+                              <DropdownMenuItem
+                                key={yr}
+                                onClick={() => {
+                                  setSelectedYear(yr);
+                                  loadWorkouts(modality, yr, 1);
+                                }}
+                                className={`flex items-center gap-2 ${isActive ? "bg-brand-blue/10 text-brand-blue" : ""}`}
+                              >
+                                <span className="whitespace-nowrap">{yr}</span>
+                                {isActive && <span className="ml-auto size-3.5 text-brand-blue"><CheckIcon /></span>}
+                              </DropdownMenuItem>
+                            );
+                          })}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    </DropdownMenuGroup>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
