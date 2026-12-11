@@ -41,15 +41,33 @@ const BIKE_TYPES = [
 ];
 const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
 
+/**
+ * Expressão segura para converter `distance` (TEXT) em DOUBLE PRECISION.
+ * Trata NULL, string vazia e valores não numéricos (caindo para 0) para evitar
+ * erros de runtime (`invalid input syntax for type double precision`) quando a
+ * coluna contém dados sujos.
+ */
+const safeDistanceMeters = sql<number>`
+  COALESCE(
+    CASE
+      WHEN NULLIF(TRIM(${stravaWorkouts.distance}), '') ~ '^[0-9]+(\\.[0-9]+)?$'
+      THEN CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)
+      ELSE NULL
+    END,
+    0
+  )
+`;
+
 async function getModalityDataset(types: string[], userId: string): Promise<ModalityDataset> {
   // Query 1: resumo total + maior distância + breakdown por ano em uma só passagem,
   // usando window functions (SUM OVER / MAX OVER) para evitar varreduras duplicadas.
+  // Usa safeDistanceMeters para não quebrar em valores não numéricos de `distance`.
   const aggregated = await db
     .select({
       year: sql<string>`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`,
-      meters: sql<string>`COALESCE(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)), 0)`,
-      totalMeters: sql<string>`COALESCE(SUM(SUM(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION))) OVER (), 0)`,
-      maxMeters: sql<string>`COALESCE(MAX(CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)) OVER (), 0)`,
+      meters: sql<number>`COALESCE(SUM(${safeDistanceMeters}), 0)`,
+      totalMeters: sql<number>`COALESCE(SUM(SUM(${safeDistanceMeters})) OVER (), 0)`,
+      maxMeters: sql<number>`COALESCE(MAX(${safeDistanceMeters}) OVER (), 0)`,
     })
     .from(stravaWorkouts)
     .where(
@@ -61,6 +79,7 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
     .groupBy(sql`SUBSTRING(${stravaWorkouts.startDate}, 1, 4)`);
 
   // Query 2: atividade de maior distância (ORDER BY + LIMIT 1).
+  // Ordena pela expressão segura para não falhar em valores não numéricos.
   const maxActivityRow = await db
     .select({
       id: stravaWorkouts.id,
@@ -79,7 +98,7 @@ async function getModalityDataset(types: string[], userId: string): Promise<Moda
         eq(stravaWorkouts.userId, userId)
       )
     )
-    .orderBy(desc(sql`CAST(${stravaWorkouts.distance} AS DOUBLE PRECISION)`))
+    .orderBy(desc(safeDistanceMeters))
     .limit(1)
     .then((rows) => rows[0]);
 
