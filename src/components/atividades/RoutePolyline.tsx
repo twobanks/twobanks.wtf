@@ -12,8 +12,8 @@ interface RoutePolylineProps {
   borderless?: boolean;
 }
 
-const VIEWBOX_WIDTH = 320;
-const VIEWBOX_HEIGHT = 140;
+const VIEWBOX_WIDTH = 360;
+const VIEWBOX_HEIGHT = 200;
 
 /**
  * Componente leve em SVG puro que desenha apenas o traçado sólido da
@@ -65,9 +65,9 @@ export function RoutePolyline({
       const spanX = maxX - minX || 1;
       const spanY = maxY - minY || 1;
 
-      const PADDING = 16;
-      const usableWidth = VIEWBOX_WIDTH - 2 * PADDING; // 288
-      const usableHeight = VIEWBOX_HEIGHT - 2 * PADDING; // 108
+      const PADDING = 24;
+      const usableWidth = VIEWBOX_WIDTH - 2 * PADDING; // 312
+      const usableHeight = VIEWBOX_HEIGHT - 2 * PADDING; // 152
 
       const scale = Math.min(usableWidth / spanX, usableHeight / spanY);
 
@@ -99,7 +99,7 @@ export function RoutePolyline({
     return (
       <div
         className={cn(
-          "h-44 w-full flex items-center justify-center bg-background text-[10px] text-muted-foreground",
+          "h-56 w-full flex items-center justify-center bg-background text-[10px] text-muted-foreground",
           borderless ? "rounded-none border-0" : "rounded-lg border border-border/60",
           className
         )}
@@ -112,7 +112,7 @@ export function RoutePolyline({
   return (
     <div
       className={cn(
-        "h-44 w-full bg-background overflow-hidden",
+        "h-56 w-full bg-background overflow-hidden",
         borderless ? "rounded-none border-0" : "rounded-lg border border-border",
         className
       )}
