@@ -155,7 +155,7 @@ export default async function TreinosPage() {
       getModalityDataset(BIKE_TYPES, userId),
       getModalityDataset(RUN_TYPES, userId),
       fetchWorkoutsPage({ tab: "todas", year: currentYear, page: 1, userId }),
-      fetchRaceWorkouts({ tab: "todas", year: currentYear, userId }),
+      fetchRaceWorkouts({ tab: "todas", userId }),
       fetchAllWorkoutsForYear({ year: currentYear, userId }),
       fetchGear({ userId }),
     ]);

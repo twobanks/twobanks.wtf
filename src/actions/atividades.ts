@@ -48,37 +48,6 @@ const BIKE_TYPES = [
 const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
 const PAGE_SIZE = 10;
 
-// IDs extras para forçar como prova ou excluir caso necessário
-const MANUAL_RACE_IDS = new Set<string>([]);
-const EXCLUDED_RACE_IDS = new Set<string>([]);
-
-function extractWorkoutType(payload: unknown): number | null {
-  if (!payload || typeof payload !== "object") return null;
-  const record = payload as Record<string, unknown>;
-  const rawValue = record.workout_type ?? record.workoutType;
-  if (rawValue === null || rawValue === undefined || rawValue === "") {
-    return null;
-  }
-  const parsed = Number(rawValue);
-  return Number.isNaN(parsed) ? null : parsed;
-}
-
-function isRaceWorkoutRow(row: {
-  id: string;
-  rawPayload: unknown;
-  detailedPayload?: unknown;
-}): boolean {
-  if (EXCLUDED_RACE_IDS.has(row.id)) return false;
-  if (MANUAL_RACE_IDS.has(row.id)) return true;
-
-  const workoutType =
-    extractWorkoutType(row.detailedPayload) ??
-    extractWorkoutType(row.rawPayload);
-
-  // 1 = Corrida (Race), 11 = Ciclismo (Race) no Strava
-  return workoutType === 1 || workoutType === 11;
-}
-
 export async function fetchWorkoutsPage({
   tab,
   year,
@@ -217,7 +186,16 @@ export async function fetchRaceWorkouts({
         ? RUN_TYPES
         : [...BIKE_TYPES, ...RUN_TYPES];
 
-  const conditions = [inArray(stravaWorkouts.type, typesFilter), eq(stravaWorkouts.userId, userId)];
+  const conditions = [
+    inArray(stravaWorkouts.type, typesFilter),
+    eq(stravaWorkouts.userId, userId),
+    // Filtra provas diretamente no SQL via JSONB (workout_type 1 = corrida, 11 = ciclismo),
+    // evitando trazer colunas JSONB pesadas e filtrar em JS depois.
+    sql`(
+      (${stravaWorkouts.rawPayload}->>'workout_type') IN ('1', '11')
+      OR (${stravaWorkouts.detailedPayload}->>'workout_type') IN ('1', '11')
+    )`,
+  ];
 
   if (year) {
     const startOfYear = `${year}-01-01`;
@@ -228,7 +206,8 @@ export async function fetchRaceWorkouts({
     );
   }
 
-  // Consulta inicial: apenas campos leves (sem JSONB pesado) para listagem.
+  // Consulta única: campos leves + filtro de prova no SQL. Sem segunda query
+  // para buscar payloads JSONB, sem filtro em JS.
   const rows = await db
     .select({
       id: stravaWorkouts.id,
@@ -244,55 +223,19 @@ export async function fetchRaceWorkouts({
     .where(and(...conditions))
     .orderBy(desc(stravaWorkouts.startDate));
 
-  if (rows.length === 0) return [];
-
-  // Segunda query: busca payloads JSONB apenas para os IDs candidatos, a fim de
-  // aplicar a regra de negócio de detecção de prova (isRaceWorkoutRow) sem
-  // carregar colunas pesadas na listagem principal.
-  const rowsWithPayload = await db
-    .select({
-      id: stravaWorkouts.id,
-      rawPayload: stravaWorkouts.rawPayload,
-      detailedPayload: stravaWorkouts.detailedPayload,
-    })
-    .from(stravaWorkouts)
-    .where(
-      and(
-        ...conditions,
-        inArray(
-          stravaWorkouts.id,
-          rows.map((row) => row.id),
-        ),
-      )
-    );
-
-  const payloadById = new Map(
-    rowsWithPayload.map((r) => [r.id, { rawPayload: r.rawPayload, detailedPayload: r.detailedPayload }]),
-  );
-
-  return rows
-    .filter((row) => {
-      const payload = payloadById.get(row.id);
-      if (!payload) return false;
-      return isRaceWorkoutRow({
-        id: row.id,
-        rawPayload: payload.rawPayload,
-        detailedPayload: payload.detailedPayload,
-      });
-    })
-    .map((row) => {
-      const isBike = Boolean(row.type && BIKE_TYPES.includes(row.type));
-      return {
-        id: row.id,
-        name: row.name,
-        type: row.type,
-        modality: isBike ? "bike" : "corrida",
-        distanceMeters: Number(row.distance || 0),
-        movingTime: row.movingTime,
-        averageSpeed: row.averageSpeed,
-        totalElevationGain: Number(row.totalElevationGain || 0),
-        startDate: row.startDate,
-        stravaUrl: `https://www.strava.com/activities/${row.id}`,
-      };
-    });
+  return rows.map((row) => {
+    const isBike = Boolean(row.type && BIKE_TYPES.includes(row.type));
+    return {
+      id: row.id,
+      name: row.name,
+      type: row.type,
+      modality: isBike ? "bike" : "corrida",
+      distanceMeters: Number(row.distance || 0),
+      movingTime: row.movingTime,
+      averageSpeed: row.averageSpeed,
+      totalElevationGain: Number(row.totalElevationGain || 0),
+      startDate: row.startDate,
+      stravaUrl: `https://www.strava.com/activities/${row.id}`,
+    };
+  });
 }
