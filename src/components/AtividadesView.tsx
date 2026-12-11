@@ -29,8 +29,8 @@ import {
   BarChart3,
   Bike,
   Calendar,
-  ChevronDown,
   ChevronLeft,
+  ChevronsUpDown,
   ChevronRight,
   Check as CheckIcon,
   Footprints,
@@ -401,6 +401,7 @@ export function AtividadesView({
     initialGear ?? []
   );
   const [gearTab, setGearTab] = useState<"active" | "retired">("active");
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [isLoadingRaces, startRaceTransition] = useTransition();
   const workoutsSectionRef = useRef<HTMLElement>(null);
@@ -530,16 +531,18 @@ export function AtividadesView({
     <div className="w-full">
       {/* Barra fixa abaixo do Header */}
       {/* Cápsula do cabeçalho: título + dropdown único com seções e filtros */}
-      <div className="sticky top-28 sm:top-36 z-30 border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="sticky top-28 sm:top-36 z-30 bg-background/95 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between gap-4 w-full sm:w-auto">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
               Treinos
             </h1>
-            <DropdownMenu>
+            <DropdownMenu
+              onOpenChange={setIsMenuOpen}
+            >
               <DropdownMenuTrigger
                 aria-label="Navegação e filtros"
-                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 p-1 transition-colors hover:border-border/80 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 p-1.5 min-h-11 transition-colors hover:border-border/80 cursor-pointer"
               >
                 {(() => {
                   const tab = sectionTabs.find((t) => t.key === activeSection);
@@ -555,8 +558,8 @@ export function AtividadesView({
                     <>
                       {/* Cápsula interna com a seção selecionada */}
                       {tab && (
-                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1 text-xs font-medium text-foreground shadow-xs">
-                          <tab.icon className="size-3.5 shrink-0 text-brand-blue" />
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium text-foreground shadow-xs">
+                          <tab.icon className="size-4 shrink-0 text-brand-blue" />
                           <span className="whitespace-nowrap">{tab.label}</span>
                           {modBadge}
                         </div>
@@ -567,7 +570,7 @@ export function AtividadesView({
                           <div className="flex items-center gap-1">
                             {modality !== "todas" && activeModality?.icon && (
                               <activeModality.icon
-                                className="size-3 shrink-0 text-brand-blue"
+                                className="size-4 shrink-0 text-brand-blue"
                               />
                             )}
                             {modality !== "todas" && (
@@ -577,19 +580,19 @@ export function AtividadesView({
                             )}
                             {selectedYear !== defaultYear && (
                               <>
-                                <Calendar className="size-3 shrink-0 text-subtle-foreground" />
+                                <Calendar className="size-4 shrink-0 text-subtle-foreground" />
                                 <span className="whitespace-nowrap text-xs font-medium tabular-nums text-foreground">
                                   {selectedYear}
                                 </span>
                               </>
                             )}
                           </div>
-                          <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 mr-1.5" />
+                          <ChevronsUpDown className={`size-4 text-subtle-foreground shrink-0 mr-1.5 transition-transform duration-200 ${isMenuOpen ? "rotate-180" : ""}`} />
                         </>
                       )}
                       {/* Apenas o Chevron quando Equipamentos ou sem filtros */}
                       {!(showFilters) && (
-                        <ChevronDown className="size-3.5 text-subtle-foreground shrink-0 ml-1" />
+                        <ChevronsUpDown className={`size-4 text-subtle-foreground shrink-0 ml-1 transition-transform duration-200 ${isMenuOpen ? "rotate-180" : ""}`} />
                       )}
                     </>
                   );

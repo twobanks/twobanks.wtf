@@ -7,7 +7,7 @@ export type { NowPlayingTrack } from "./PublicFooter";
 
 export function PublicHeader() {
   return (
-    <header className="fixed top-0 inset-x-0 z-50 w-full bg-background border-b border-border">
+    <header className="fixed top-0 inset-x-0 z-50 w-full bg-background">
       <div className="max-w-5xl mx-auto h-28 sm:h-36 px-4 sm:px-6 flex items-center justify-center gap-4">
         {/* Marca centralizada */}
         <Link
