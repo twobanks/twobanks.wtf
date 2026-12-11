@@ -14,6 +14,7 @@ import { ActivityHeatmap } from "@/components/atividades/ActivityHeatmap";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -569,10 +570,13 @@ export function AtividadesView({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
+
                 {/* Grupo 1: Visualização / Seções */}
-                <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Visualização
-                </DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Visualização
+                  </DropdownMenuLabel>
+
                 {sectionTabs.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeSection === tab.key;
@@ -596,7 +600,14 @@ export function AtividadesView({
                   );
                 })}
 
+
+                </DropdownMenuGroup>
+
                 <DropdownMenuSeparator className="my-1" />
+
+                {/* Grupo 2: Filtros */}
+                <DropdownMenuGroup>
+
 
                 {/* Grupo 2: Filtros */}
                 <DropdownMenuLabel className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -652,6 +663,8 @@ export function AtividadesView({
                     })}
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
+
+                </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
