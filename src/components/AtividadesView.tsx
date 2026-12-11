@@ -221,7 +221,7 @@ function ActivityRowItem({
       className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <span className="p-2 rounded-xl border border-border bg-surface-1 text-white shrink-0">
+        <span className="shrink-0">
           <CustomSvgIcon src={getActivityIconSrc(type)} className="size-4" />
         </span>
 
@@ -315,7 +315,7 @@ function ModalityRecordListItem({
       aria-label={hasRecord ? `Ver atividade ${title}` : undefined}
     >
       <div className="flex items-center gap-3 min-w-0">
-        <span className="p-2 rounded-xl border border-border bg-surface-1 text-white shrink-0">
+        <span className="shrink-0">
           {icon}
         </span>
 
