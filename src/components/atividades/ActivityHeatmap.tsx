@@ -1,8 +1,7 @@
 "use client";
 
 import { Activity, ArrowUpRight, MapPin, Timer } from "lucide-react";
-import Link from "next/link";
-import { Fragment, useMemo } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import { formatDateBr, formatKm } from "@/lib/utils";
 import {
   Card,
@@ -180,6 +179,17 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
   const todayKey = getSaoPauloDateKey(new Date());
   const activeDays = dayStats.size;
 
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  // Posiciona o scroll no final (meses mais recentes) quando houver overflow
+  // horizontal, apenas no mount e apenas se o conteúdo exceder o visível.
+  useEffect(() => {
+    const el = gridRef.current;
+    if (el && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft = el.scrollWidth - el.clientWidth;
+    }
+  }, [weeks.length]);
+
   // Rótulos dos meses: apenas os que pertencem ao ano selecionado,
   // alinhados à coluna da semana em que o mês começa.
   const MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -232,18 +242,21 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
             </div>
 
             {/* Grade anual: colunas = semanas, linhas = dias da semana.
-                 Quadradinhos maiores e espaçamento compacto entre eles. */}
-            <div
-              className="grid gap-[2px] w-full min-w-0"
-              style={{
-                gridTemplateColumns: `minmax(0, 20px) repeat(${weeks.length}, minmax(0, 1fr))`,
-              }}
-            >
+                 Quadradinhos maiores e espaçamento compacto entre eles.
+                 No mobile, o grid rola horizontalmente para manter as
+                 células com tamanho legível. */}
+            <div className="overflow-x-auto pb-2 min-w-[660px] md:min-w-0 w-full" ref={gridRef}>
+              <div
+                className="grid gap-[2px] w-full min-w-0"
+                style={{
+                  gridTemplateColumns: `minmax(0, 20px) repeat(${weeks.length}, minmax(0, 1fr))`,
+                }}
+              >
               {/* Cabeçalho dos meses (linha 1) alinhado à semana de início de cada mês */}
               {monthLabels.map((m, i) => (
                 <div
                   key={i}
-                  className="text-[10px] text-center text-subtle-foreground font-medium tracking-tight"
+                  className="text-[10px] text-center text-subtle-foreground font-medium tracking-tight whitespace-nowrap"
                   style={{ gridColumn: m.col, gridRow: 1 }}
                 >
                   {m.label}
@@ -255,7 +268,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                 <Fragment key={`weekday-row-${dayIdx}`}>
                   <div
                     key={`weekday-${dayIdx}`}
-                    className="text-[9px] text-center text-subtle-foreground font-medium w-6 pr-1.5"
+                    className="text-[9px] text-center text-subtle-foreground font-medium w-6 pr-1.5 whitespace-nowrap"
                     style={{ gridColumn: 1, gridRow: dayIdx + 2 }}
                   >
                     {label}
@@ -278,6 +291,7 @@ export function ActivityHeatmap({ workouts, year }: ActivityHeatmapProps) {
                   ))}
                 </Fragment>
               ))}
+            </div>
             </div>
           </div>
         </CardContent>
@@ -311,7 +325,6 @@ function HeatmapCell({
   const movingTimeSec = stats?.movingTimeSec ?? 0;
   const level = levelFor(stats?.dominantModality ?? null);
 
-  const stravaUrl = `https://www.strava.com/activities/${dayWorkouts[0]?.id}`;
   const dateBr = formatDateBr(dateKey);
 
   return (
@@ -319,21 +332,11 @@ function HeatmapCell({
       <TooltipTrigger>
         <div className="relative w-full aspect-square min-w-[9px]">
           {hasActivity ? (
-            <Link
-              href={stravaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${dateBr}: ${count} treino(s), ${formatKm(
-                Math.round(distanceKm * 1000)
-              )}`}
-              className="block rounded-[2px] transition-colors"
-            >
-              <div
-                className={`w-full aspect-square rounded-[2px] transition-colors ${HEATMAP_LEVELS[level]} ${
-                  isToday ? "ring-1 ring-ring" : ""
-                }`}
-              />
-            </Link>
+            <div
+              className={`w-full aspect-square rounded-[2px] transition-colors ${HEATMAP_LEVELS[level]} ${
+                isToday ? "ring-1 ring-ring" : ""
+              }`}
+            />
           ) : (
             <div
               className={`w-full aspect-square rounded-[2px] border border-transparent ${HEATMAP_LEVELS[level]}`}
@@ -341,7 +344,10 @@ function HeatmapCell({
           )}
         </div>
       </TooltipTrigger>
-      <TooltipContent className="bg-popover border border-border text-popover-foreground p-3.5 shadow-lg min-w-[230px] max-w-[280px] space-y-2">
+      <TooltipContent
+        className="bg-popover border border-border text-popover-foreground p-3.5 shadow-lg min-w-[230px] max-w-[calc(100vw-2rem)] space-y-2"
+        sideOffset={8}
+      >
         <div className="flex flex-col space-y-1.5 text-xs leading-none">
           {/* Cabeçalho com a data em destaque + link para o Strava */}
           <div className="flex items-center justify-between gap-2">
