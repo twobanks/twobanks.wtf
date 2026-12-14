@@ -231,13 +231,13 @@ export default function GamesView({ initialData }: GamesViewProps) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <th className="pl-0 pr-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Nome do Jogo
                       </th>
-                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
+                      <th className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
                         Plataforma
                       </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
+                      <th className="pl-4 pr-0 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
                         Tempo Jogado
                       </th>
                     </tr>
@@ -248,7 +248,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3.5 px-4 font-medium text-foreground max-w-xs whitespace-nowrap">
+                          <td className="py-3.5 pl-0 pr-4 font-medium text-foreground max-w-xs whitespace-nowrap">
                             {storeUrl ? (
                               <a
                                 href={storeUrl}
@@ -271,7 +271,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
+                          <td className="py-3.5 pl-4 pr-0 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
                             {formatPlaytime(g.playtimeMinutes)}
                           </td>
                         </tr>
