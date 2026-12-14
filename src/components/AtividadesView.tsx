@@ -795,115 +795,113 @@ export function AtividadesView({
         {activeSection === "informacoes" && (
           <section className="space-y-6">
             {/* Box único na linha: Distância Total Acumulada + Resumo do ano */}
-            <Card className="w-full border border-border p-0">
-              <CardContent className="px-0 pt-0 pb-0">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-                  {/* Bloco 1: Distância Total Acumulada + progresso */}
-                  <div className="p-6">
-                    <div className="flex items-end gap-4 mb-6">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Distância Total Acumulada
-                        </p>
-                        <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
-                          {formatKm(bikeData.totalMeters + runData.totalMeters)}
-                        </p>
-                      </div>
+            <div className="w-full bg-background">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+                {/* Bloco 1: Distância Total Acumulada + progresso */}
+                <div className="p-6">
+                  <div className="flex items-end gap-4 mb-6">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Distância Total Acumulada
+                      </p>
+                      <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-foreground">
+                        {formatKm(bikeData.totalMeters + runData.totalMeters)}
+                      </p>
                     </div>
-                    {(() => {
-                      const total =
-                        bikeData.totalMeters + runData.totalMeters || 1;
-                      const bikePct = (bikeData.totalMeters / total) * 100;
-                      const runPct = (runData.totalMeters / total) * 100;
-
-                      return (
-                        <div className="space-y-3">
-                          <div className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden flex gap-0.5">
-                            <div
-                              style={{ width: `${bikePct}%` }}
-                              className="bg-brand-blue transition-all duration-500"
-                            />
-                            <div
-                              style={{ width: `${runPct}%` }}
-                              className="bg-warning transition-all duration-500"
-                            />
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums">
-                            <div className="flex items-center gap-2">
-                              <span className="size-2.5 rounded-full bg-brand-blue" />
-                              <span className="text-subtle-foreground">
-                                Pedalando:
-                              </span>
-                              <span className="font-bold text-foreground">
-                                {formatKm(bikeData.totalMeters)}
-                              </span>
-                              <span className="text-xs text-subtle-foreground">
-                                ({bikePct.toFixed(0)}%)
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <span className="size-2.5 rounded-full bg-warning" />
-                              <span className="text-subtle-foreground">
-                                Correndo:
-                              </span>
-                              <span className="font-bold text-foreground">
-                                {formatKm(runData.totalMeters)}
-                              </span>
-                              <span className="text-xs text-subtle-foreground">
-                                ({runPct.toFixed(0)}%)
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
                   </div>
+                  {(() => {
+                    const total =
+                      bikeData.totalMeters + runData.totalMeters || 1;
+                    const bikePct = (bikeData.totalMeters / total) * 100;
+                    const runPct = (runData.totalMeters / total) * 100;
 
-                  {/* Bloco 2: Resumo do Ano Selecionado */}
-                  <div className="p-6 border-t lg:border-t-0 lg:border-l border-border pt-6 lg:pt-0 lg:pl-8">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-4">
-                      Resumo de {selectedYear}
-                    </h3>
-                    <div className="space-y-3">
-                      {modality !== "corrida" && (
-                        <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
-                          <span className="text-sm font-medium text-muted-foreground">
-                            Pedalando em {selectedYear}
-                          </span>
-                          <span className="text-lg font-bold tabular-nums text-foreground">
-                            {formatKm(selectedYearBikeMeters)}
-                          </span>
+                    return (
+                      <div className="space-y-3">
+                        <div className="h-2.5 w-full rounded-full bg-surface-2 overflow-hidden flex gap-0.5">
+                          <div
+                            style={{ width: `${bikePct}%` }}
+                            className="bg-brand-blue transition-all duration-500"
+                          />
+                          <div
+                            style={{ width: `${runPct}%` }}
+                            className="bg-warning transition-all duration-500"
+                          />
                         </div>
-                      )}
 
-                      {modality !== "bike" && (
-                        <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
-                          <span className="text-sm font-medium text-muted-foreground">
-                            Correndo em {selectedYear}
-                          </span>
-                          <span className="text-lg font-bold tabular-nums text-foreground">
-                            {formatKm(selectedYearRunMeters)}
-                          </span>
-                        </div>
-                      )}
+                        <div className="flex flex-wrap items-center justify-between gap-4 text-sm tabular-nums">
+                          <div className="flex items-center gap-2">
+                            <span className="size-2.5 rounded-full bg-brand-blue" />
+                            <span className="text-subtle-foreground">
+                              Pedalando:
+                            </span>
+                            <span className="font-bold text-foreground">
+                              {formatKm(bikeData.totalMeters)}
+                            </span>
+                            <span className="text-xs text-subtle-foreground">
+                              ({bikePct.toFixed(0)}%)
+                            </span>
+                          </div>
 
-                      {modality === "todas" && (
-                        <div className="flex items-center justify-between py-2 border-b border-border/50 last:border-0">
-                          <span className="text-sm font-semibold text-foreground">
-                            Total em {selectedYear}
-                          </span>
-                          <span className="text-lg font-bold tabular-nums text-brand-blue">
-                            {formatKm(selectedYearTotalMeters)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="size-2.5 rounded-full bg-warning" />
+                            <span className="text-subtle-foreground">
+                              Correndo:
+                            </span>
+                            <span className="font-bold text-foreground">
+                              {formatKm(runData.totalMeters)}
+                            </span>
+                            <span className="text-xs text-subtle-foreground">
+                              ({runPct.toFixed(0)}%)
+                            </span>
+                          </div>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Bloco 2: Resumo do Ano Selecionado */}
+                <div className="p-6 lg:p-6 lg:border-l lg:border-border">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-subtle-foreground mb-6">
+                    Resumo de {selectedYear}
+                  </h3>
+                  <div className="space-y-3.5">
+                    {modality !== "corrida" && (
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Pedalando em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-foreground">
+                          {formatKm(selectedYearBikeMeters)}
+                        </span>
+                      </div>
+                    )}
+
+                    {modality !== "bike" && (
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Correndo em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-foreground">
+                          {formatKm(selectedYearRunMeters)}
+                        </span>
+                      </div>
+                    )}
+
+                    {modality === "todas" && (
+                      <div className="flex items-center justify-between py-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          Total em {selectedYear}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums text-brand-blue">
+                          {formatKm(selectedYearTotalMeters)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
 
             {/* 3. Recordes: MAIOR PEDAL e MAIOR CORRIDA como cards com rota GPX */}
