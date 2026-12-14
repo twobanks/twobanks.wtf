@@ -240,27 +240,30 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
                         Tempo Jogado
                       </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
-                        Troféus
-                      </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20 whitespace-nowrap">
-                        Link
-                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/50">
+                  <tbody className="divide-y divide-border">
                     {paginated.map((g) => {
                       const PlatformIcon = getPlatformIcon(g.platform).icon;
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3 px-4 font-medium text-foreground max-w-xs">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <PlatformIcon className="size-4 shrink-0" />
-                              <span className="truncate">{g.title}</span>
-                            </div>
+                          <td className="py-3.5 px-4 font-medium text-foreground max-w-xs whitespace-nowrap">
+                            {storeUrl ? (
+                              <a
+                                href={storeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block hover:text-brand-blue transition-colors"
+                                aria-label={`Abrir ${g.title} na loja em nova aba`}
+                              >
+                                {g.title}
+                              </a>
+                            ) : (
+                              g.title
+                            )}
                           </td>
-                          <td className="py-3 px-4 w-24 whitespace-nowrap">
+                          <td className="py-3.5 px-4 w-24 whitespace-nowrap">
                             <div className="flex items-center gap-2">
                               <PlatformIcon className="size-4" />
                               <span className="text-xs font-medium text-foreground">
@@ -268,23 +271,8 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
+                          <td className="py-3.5 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
                             {formatPlaytime(g.playtimeMinutes)}
-                          </td>
-                          <td className="py-3 px-4 text-right text-xs tabular-nums w-24 whitespace-nowrap">
-                            {g.trophiesTotal
-                              ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
-                              : "—"}
-                          </td>
-                          <td className="py-3 px-4 text-right w-20 whitespace-nowrap">
-                            <a
-                              href={storeUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-muted-foreground hover:text-brand-blue underline underline-offset-4"
-                            >
-                              Abrir loja
-                            </a>
                           </td>
                         </tr>
                       );
