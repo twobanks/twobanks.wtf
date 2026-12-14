@@ -231,13 +231,13 @@ export default function GamesView({ initialData }: GamesViewProps) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="pl-0 pr-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <th className="text-left pl-0 pr-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Nome do Jogo
                       </th>
                       <th className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
                         Plataforma
                       </th>
-                      <th className="pl-4 pr-0 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
+                      <th className="text-right pl-4 pr-0 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
                         Tempo Jogado
                       </th>
                     </tr>
