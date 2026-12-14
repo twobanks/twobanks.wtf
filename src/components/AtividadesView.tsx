@@ -949,7 +949,7 @@ export function AtividadesView({
             </h2>
 
             <div
-              className={`divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden transition-opacity ${
+              className={`divide-y divide-border border-t border-b border-border bg-background overflow-hidden transition-opacity ${
                 isPending ? "opacity-60 pointer-events-none" : "opacity-100"
               }`}
             >
@@ -1050,7 +1050,7 @@ export function AtividadesView({
             </div>
 
             <div
-              className={`divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden transition-opacity ${
+              className={`divide-y divide-border border-t border-b border-border bg-background overflow-hidden transition-opacity ${
                 isLoadingRaces ? "opacity-60 pointer-events-none" : "opacity-100"
               }`}
             >
@@ -1148,7 +1148,7 @@ function GearTabsSection({
           {gearTab === "active" ? "ativo" : "aposentado"} cadastrado.
         </p>
       ) : (
-        <div className="divide-y divide-border rounded-xl border bg-card">
+        <div className="divide-y divide-border border-t border-b border-border bg-background">
           {currentGear.map((item) => {
             const catInfo = CATEGORY_ICONS[item.category];
             const catLabel = CATEGORY_LABELS[item.category] || item.category;
