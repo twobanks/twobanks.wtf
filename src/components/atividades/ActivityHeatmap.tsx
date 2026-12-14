@@ -1,6 +1,12 @@
 "use client";
 
-import { Activity, ArrowUpRight, MapPin, Timer } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  Flame,
+  MapPin,
+  Timer,
+} from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { formatDateBr, formatKm } from "@/lib/utils";
 import {
@@ -244,9 +250,10 @@ export function ActivityHeatmap({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="size-4 text-muted-foreground" />
-              <CardTitle>Atividades por dia</CardTitle>
+              <CardTitle>Treinos de {year}</CardTitle>
             </div>
-            <Badge variant="outline">
+            <Badge variant="outline" className="flex items-center gap-1.5">
+              <Flame className="size-3.5 text-amber-400" />
               {activeDays} dia{activeDays !== 1 ? "s" : ""} com treino
             </Badge>
           </div>
@@ -254,7 +261,7 @@ export function ActivityHeatmap({
         <CardContent className="pt-0 pb-2">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between text-[10px] uppercase font-semibold text-subtle-foreground mb-1">
-              <span>Treinos de {year}</span>
+              <div className="flex-1" />
               <div className="flex items-center gap-2">
                 <span className="mr-1">Menos</span>
                 <div className="flex items-center gap-0.5">

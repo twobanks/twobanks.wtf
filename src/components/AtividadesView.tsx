@@ -941,19 +941,14 @@ export function AtividadesView({
         {/* TAB 2: ATIVIDADES */}
         {activeSection === "atividades" && (
           <section ref={workoutsSectionRef} className="space-y-5 scroll-mt-48">
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">
-                Treinos de {selectedYear}
-              </h2>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-surface-2 text-subtle-foreground tabular-nums">
-                {workoutsPage.totalCount}
-              </span>
-            </div>
-
             {/* Heatmap de atividades realizado (estilo GitHub) */}
             <div className="w-full">
               <ActivityHeatmap workouts={heatmapWorkouts} year={selectedYear} modality={modality} />
             </div>
+
+            <h2 className="mt-6 mb-3 text-base font-semibold tracking-tight text-foreground">
+              Últimas atividades
+            </h2>
 
             <div
               className={`divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden transition-opacity ${
