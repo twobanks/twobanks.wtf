@@ -217,7 +217,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
             </div>
           </div>
 
-          <div className="rounded-xl border bg-card border-border overflow-hidden">
+          <div className="divide-y divide-border border-t border-b border-border bg-background overflow-hidden">
             {sorted.length === 0 ? (
               <div className="p-8 text-center text-subtle-foreground">
                 Nenhum jogo encontrado com estes filtros.
@@ -250,8 +250,9 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3 px-4 font-medium text-foreground truncate max-w-xs">
-                            {g.title}
+                          <td className="py-3 px-4 flex items-center gap-2 font-medium text-foreground truncate max-w-xs">
+                            <PlatformIcon className="size-4 shrink-0" />
+                            <span className="truncate">{g.title}</span>
                           </td>
                           <td className="py-3 px-4 flex items-center gap-2 w-24">
                             <PlatformIcon className="size-4" />

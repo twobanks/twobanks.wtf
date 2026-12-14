@@ -282,7 +282,7 @@ export default async function DiaViagemPage({
               Detalhes da etapa
             </h2>
 
-            <div className="divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden">
+            <div className="divide-y divide-border border-t border-b border-border bg-background overflow-hidden">
               {day.logisticsNote && (
                 <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                   <span className="text-xs font-mono uppercase text-subtle-foreground shrink-0">
@@ -358,7 +358,7 @@ export default async function DiaViagemPage({
               )}
             </div>
 
-            <div className="divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden">
+            <div className="divide-y divide-border border-t border-b border-border bg-background overflow-hidden">
               {day.accommodations.map((acc) => (
                 <div
                   key={acc.name}
