@@ -228,7 +228,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
               </div>
             ) : (
               <>
-                <table className="w-full text-sm">
+                <table className="w-full table-auto text-sm">
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left pl-0 pr-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -248,7 +248,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3.5 pl-0 pr-4 font-medium text-foreground max-w-xs whitespace-nowrap">
+                          <td className="py-3.5 pl-0 pr-4 font-medium text-foreground whitespace-nowrap">
                             {storeUrl ? (
                               <a
                                 href={storeUrl}
