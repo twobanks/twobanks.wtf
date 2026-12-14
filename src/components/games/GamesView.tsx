@@ -198,7 +198,11 @@ export default function GamesView({ initialData }: GamesViewProps) {
                 onValueChange={handlePlatformChange}
               >
                 <SelectTrigger className="w-[110px]">
-                  <SelectValue placeholder="Todas" />
+                  <SelectValue className="w-full">
+                    {platformFilter === "all"
+                      ? "Todas"
+                      : PLATFORM_FILTERS.find((f) => f.value === platformFilter)?.label}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {PLATFORM_FILTERS.map((f) => {
@@ -230,16 +234,16 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Nome do Jogo
                       </th>
-                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                      <th className="text-left pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
                         Plataforma
                       </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32">
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
                         Tempo Jogado
                       </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24">
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
                         Troféus
                       </th>
-                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20">
+                      <th className="text-right pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-20 whitespace-nowrap">
                         Link
                       </th>
                     </tr>
@@ -256,7 +260,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               <span className="truncate">{g.title}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 w-24">
+                          <td className="py-3 px-4 w-24 whitespace-nowrap">
                             <div className="flex items-center gap-2">
                               <PlatformIcon className="size-4" />
                               <span className="text-xs font-medium text-foreground">
@@ -264,15 +268,15 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32">
+                          <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
                             {formatPlaytime(g.playtimeMinutes)}
                           </td>
-                          <td className="py-3 px-4 text-right text-xs tabular-nums w-24">
+                          <td className="py-3 px-4 text-right text-xs tabular-nums w-24 whitespace-nowrap">
                             {g.trophiesTotal
                               ? `${g.trophiesEarned ?? 0}/${g.trophiesTotal}`
                               : "—"}
                           </td>
-                          <td className="py-3 px-4 text-right w-20">
+                          <td className="py-3 px-4 text-right w-20 whitespace-nowrap">
                             <a
                               href={storeUrl}
                               target="_blank"
