@@ -228,16 +228,16 @@ export default function GamesView({ initialData }: GamesViewProps) {
               </div>
             ) : (
               <>
-                <table className="w-full table-auto text-sm">
+                <table className="w-full table-fixed text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left pl-0 pr-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <th className="text-left pl-0 pr-4 w-[55%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Nome do Jogo
                       </th>
-                      <th className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-24 whitespace-nowrap">
+                      <th className="px-4 w-[25%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                         Plataforma
                       </th>
-                      <th className="text-right pl-4 pr-0 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground w-32 whitespace-nowrap">
+                      <th className="text-right pl-4 pr-0 w-[20%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                         Tempo Jogado
                       </th>
                     </tr>
@@ -248,7 +248,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3.5 pl-0 pr-4 font-medium text-foreground whitespace-nowrap">
+                          <td className="py-3.5 pl-0 pr-4 w-[55%] font-medium text-foreground whitespace-nowrap">
                             {storeUrl ? (
                               <a
                                 href={storeUrl}
@@ -263,7 +263,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               g.title
                             )}
                           </td>
-                          <td className="py-3.5 px-4 w-24 whitespace-nowrap">
+                          <td className="py-3.5 px-4 w-[25%] whitespace-nowrap">
                             <div className="flex items-center gap-2">
                               <PlatformIcon className="size-4" />
                               <span className="text-xs font-medium text-foreground">
@@ -271,7 +271,7 @@ export default function GamesView({ initialData }: GamesViewProps) {
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 pl-4 pr-0 text-right text-sm font-medium tabular-nums text-foreground w-32 whitespace-nowrap">
+                          <td className="py-3.5 pl-4 pr-0 w-[20%] text-right text-sm font-medium tabular-nums text-foreground whitespace-nowrap">
                             {formatPlaytime(g.playtimeMinutes)}
                           </td>
                         </tr>
