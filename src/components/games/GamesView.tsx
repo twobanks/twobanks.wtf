@@ -250,15 +250,19 @@ export default function GamesView({ initialData }: GamesViewProps) {
                       const storeUrl = getStoreUrl(g);
                       return (
                         <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3 px-4 flex items-center gap-2 font-medium text-foreground truncate max-w-xs">
-                            <PlatformIcon className="size-4 shrink-0" />
-                            <span className="truncate">{g.title}</span>
+                          <td className="py-3 px-4 font-medium text-foreground max-w-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <PlatformIcon className="size-4 shrink-0" />
+                              <span className="truncate">{g.title}</span>
+                            </div>
                           </td>
-                          <td className="py-3 px-4 flex items-center gap-2 w-24">
-                            <PlatformIcon className="size-4" />
-                            <span className="text-xs font-medium text-foreground">
-                              {getPlatformIcon(g.platform).label}
-                            </span>
+                          <td className="py-3 px-4 w-24">
+                            <div className="flex items-center gap-2">
+                              <PlatformIcon className="size-4" />
+                              <span className="text-xs font-medium text-foreground">
+                                {getPlatformIcon(g.platform).label}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-right text-sm font-medium tabular-nums text-foreground w-32">
                             {formatPlaytime(g.playtimeMinutes)}
