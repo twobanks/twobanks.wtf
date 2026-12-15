@@ -3,16 +3,12 @@
 "use client";
 
 import * as React from "react";
-import { DataTable } from "@/components/ui/data-table";
-import { DataTablePagination } from "@/components/ui/data-table-pagination";
-import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
-import { Input } from "@/components/ui/input";
+import { BaseDataTable } from "./base-data-table";
 import { HardHat } from "lucide-react";
 import { useDrawer } from "@/contexts/DrawerContext";
 import { useVisibility } from "@/contexts/VisibilityContext";
 import { TableActions } from "./table-actions";
 import type { Transaction } from "@/utils/types";
-import { EmptyState } from "@/components/patterns";
 
 interface ObraDataTableProps {
   data: Transaction[];
@@ -47,10 +43,6 @@ export function ObraDataTable({
 }: ObraDataTableProps) {
   const { visible } = useVisibility();
   const { openDrawer, setEditingExpense } = useDrawer();
-  const [search, setSearch] = React.useState("");
-  const [page, setPage] = React.useState(0);
-  const [pageSize, setPageSize] = React.useState(10);
-  const [pageCount, setPageCount] = React.useState(0);
 
   if (!obraCategoryExists) {
     return (
@@ -65,12 +57,6 @@ export function ObraDataTable({
     );
   }
 
-  const filteredData = data.filter((item) => {
-    if (!search) return true;
-    const term = search.toLowerCase();
-    return item.description?.toLowerCase().includes(term);
-  });
-
   const columns: any[] = [
     {
       accessorKey: "description",
@@ -80,8 +66,10 @@ export function ObraDataTable({
     {
       accessorKey: "amount",
       header: "Valor",
-      cell: ({ getValue }: { getValue: any }) => {
-        const amount = Number(getValue());
+      cell: ({ row }: { row: any }) => {
+        const item = row.original as Transaction;
+        if (!item) return "-";
+        const amount = Number(item.amount);
         const formatted = formatCurrency(amount, visible);
         return (
           <span className="text-right font-bold tabular-nums text-destructive">
@@ -100,6 +88,7 @@ export function ObraDataTable({
       header: "Ações",
       cell: ({ row }: { row: any }) => {
         const item = row.original as Transaction;
+        if (!item) return null;
         return (
           <TableActions
             id={item.id}
@@ -115,76 +104,13 @@ export function ObraDataTable({
     },
   ];
 
-  if (filteredData.length === 0) {
-    return (
-      <div className="w-full flex flex-col justify-start gap-4">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
-              <HardHat />
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
-              Construção
-            </h2>
-          </div>
-        </div>
-        <EmptyState icon={HardHat} title="Nenhum gasto de obra neste mês." />
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full flex flex-col justify-start gap-4">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
-            <HardHat />
-          </div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Construção
-          </h2>
-        </div>
-      </div>
-
-      <DataTableToolbar className="mt-4">
-        <div className="flex w-full max-w-md">
-          <Input
-            placeholder="Buscar..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full"
-          />
-        </div>
-      </DataTableToolbar>
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs mt-2">
-        <DataTable
-          columns={columns}
-          data={filteredData as any}
-          pageSize={pageSize}
-          onTableReady={(table) =>
-            setPageCount(
-              typeof table?.getPageCount === "function"
-                ? table.getPageCount()
-                : 0,
-            )
-          }
-        />
-      </div>
-
-      <DataTablePagination
-        pageCount={pageCount}
-        page={page}
-        pageSize={pageSize}
-        setPage={(updater) => {
-          setPage(typeof updater === "function" ? updater(page) : updater);
-        }}
-        setPageSize={(updater) => {
-          setPageSize(
-            typeof updater === "function" ? updater(pageSize) : updater,
-          );
-        }}
-      />
-    </div>
+    <BaseDataTable
+      data={data as any}
+      columns={columns}
+      title="Construção"
+      emptyTitle="Nenhum gasto de obra neste mês."
+      icon={<HardHat />}
+    />
   );
 }
