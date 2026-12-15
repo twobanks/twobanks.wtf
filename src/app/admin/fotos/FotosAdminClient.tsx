@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import { Plus, Trash2, Image as ImageIcon } from "lucide-react"
 import { DrawerShell } from "@/components/Drawers/drawer-shell"
+import { EmptyState, PageHeader } from "@/components/patterns"
 import { createPhoto, deletePhoto } from "@/actions/fotos"
 import { useRouter } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
@@ -316,31 +317,28 @@ export function FotosAdminClient({ initialPhotos }: { initialPhotos: PhotoItem[]
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Gerenciamento de Fotos</h1>
-          <p className="text-sm text-muted-foreground">
-            Fotos armazenadas no Cloudflare R2 (bucket twobanks).
-          </p>
-        </div>
-        <button
-          onClick={() => setOpenUpload(true)}
-          className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
-        >
-          <Plus className="h-4 w-4" /> Nova Foto
-        </button>
-      </div>
+      <PageHeader
+        title="Gerenciamento de Fotos"
+        description="Fotos armazenadas no Cloudflare R2 (bucket twobanks)."
+        action={
+          <button
+            onClick={() => setOpenUpload(true)}
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <Plus className="h-4 w-4" /> Nova Foto
+          </button>
+        }
+      />
 
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
         <div className="p-6">
           {!photos || photos.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground flex flex-col items-center gap-2">
-              <ImageIcon className="h-8 w-8 opacity-40" />
-              <p>Nenhuma fotografia encontrada.</p>
-              <p className="text-xs text-muted-foreground">
-                Envie sua primeira foto pelo botão acima.
-              </p>
-            </div>
+            <EmptyState
+              icon={ImageIcon}
+              title="Nenhuma fotografia encontrada."
+              description="Envie sua primeira foto pelo botão acima."
+              className="mt-6"
+            />
           ) : (
             <div className="divide-y divide-border">
               {photos.map((photo) => (
