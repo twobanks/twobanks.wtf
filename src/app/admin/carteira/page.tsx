@@ -268,7 +268,7 @@ export default async function CarteiraPage({
                       title="Receitas do Mês"
                       type="income"
                       emptyTitle="Nenhuma receita registrada neste período."
-                      _emptyDescription="Comece adicionando sua primeira receita."
+                      emptyDescription="Comece adicionando sua primeira receita."
                       icon={<BanknoteArrowUp />}
                     />
                   </div>
@@ -332,7 +332,7 @@ export default async function CarteiraPage({
                   title="Receitas do Mês"
                   type="income"
                   emptyTitle="Nenhuma receita registrada neste período."
-                  _emptyDescription="Comece adicionando sua primeira receita."
+                  emptyDescription="Comece adicionando sua primeira receita."
                   icon={<BanknoteArrowUp />}
                 />
               </div>
