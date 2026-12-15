@@ -1,17 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import {
   createCoreRowModel,
   createSortedRowModel,
   createFilteredRowModel,
   createPaginatedRowModel,
-} from "@tanstack/table-core"
-import { useTable, flexRender } from "@tanstack/react-table"
+  rowSortingFeature,
+  rowSelectionFeature,
+  columnVisibilityFeature,
+} from "@tanstack/table-core";
+import { useTable, flexRender } from "@tanstack/react-table";
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -19,8 +22,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { ChevronDown } from "lucide-react"
+} from "@/components/ui/table";
+import { ChevronDown } from "lucide-react";
 
 type AnyTable = ReturnType<typeof useTable>
 
@@ -46,6 +49,11 @@ function DataTable<TData extends Record<string, unknown>>({
     data,
     initialState,
     pageSize,
+    features: {
+      rowSortingFeature,
+      rowSelectionFeature,
+      columnVisibilityFeature,
+    },
     getCoreRowModel: createCoreRowModel(),
     getSortedRowModel: createSortedRowModel(),
     getFilteredRowModel: createFilteredRowModel(),
@@ -54,7 +62,7 @@ function DataTable<TData extends Record<string, unknown>>({
 
   // Notifica o consumidor que a instância da tabela está pronta.
   // Executado em useEffect para garantir que a instância `table` esteja
-  // completamente inicializada (TanStack Table v9).
+  // completamente inicializada.
   React.useEffect(() => {
     if (!onTableReady) return
 
@@ -70,21 +78,35 @@ function DataTable<TData extends Record<string, unknown>>({
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
                 const h = header as any
+                const column = h.column as any
+                const canSort =
+                  typeof column?.getCanSort === "function"
+                    ? column.getCanSort()
+                    : false
                 return (
-                  <TableHead key={header.id} {...h.getHeaderProps()}>
+                  <TableHead key={header.id}>
                     {h.isPlaceholder ? null : (
                       <div className="flex items-center gap-1">
                         <span>{flexRender(
                           h.column.columnDef.header,
-                          h.getContext()
+                          h.getContext(),
                         )}</span>
-                        {h.getCanSort() ? (
+                        {canSort ? (
                           <Button
                             variant="ghost"
                             size="sm"
                             className="ml-auto h-6 w-6 p-0 text-muted-foreground"
-                            onClick={h.getToggleSortingHandler()}
-                            disabled={h.getIsSorted() === "pending"}
+                            onClick={
+                              typeof column?.getToggleSortingHandler ==
+                              "function"
+                                ? column.getToggleSortingHandler()
+                                : undefined
+                            }
+                            disabled={
+                              typeof column?.getIsSorted === "function"
+                                ? column.getIsSorted() === false
+                                : false
+                            }
                           >
                             <ChevronDown className="h-3 w-3 shrink-0" />
                           </Button>
@@ -103,19 +125,40 @@ function DataTable<TData extends Record<string, unknown>>({
             return (
               <TableRow
                 key={r.id}
-                data-state={r.getIsSelected() ? "selected" : undefined}
+                data-state={
+                  typeof r.getIsSelected === "function" &&
+                  r.getIsSelected()
+                    ? "selected"
+                    : undefined
+                }
               >
-                {r.getVisibleCells().map((cell: any) => {
-                  const c = cell as any
-                  return (
-                    <TableCell
-                      key={c.id}
-                      {...c.getCellProps()}
-                    >
-                      {flexRender(c.column.columnDef.cell, c.getContext())}
-                    </TableCell>
-                  )
-                })}
+                {typeof r.getVisibleCells === "function"
+                  ? r.getVisibleCells().map((cell: any) => {
+                      const c = cell as any
+                      return (
+                        <TableCell
+                          key={c.id}
+                        >
+                          {flexRender(
+                            c.column.columnDef.cell,
+                            c.getContext(),
+                          )}
+                        </TableCell>
+                      )
+                    })
+                  : r.getAllCells().map((cell: any) => {
+                      const c = cell as any
+                      return (
+                        <TableCell
+                          key={c.id}
+                        >
+                          {flexRender(
+                            c.column.columnDef.cell,
+                            c.getContext(),
+                          )}
+                        </TableCell>
+                      )
+                    })}
               </TableRow>
             )
           })}
