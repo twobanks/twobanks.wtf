@@ -42,6 +42,8 @@ import {
   Watch,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { EmptyState } from "@/components/patterns";
+import { GearTabsSection } from "@/components/atividades/GearTabsSection";
 
 export type SectionTab = "informacoes" | "equipamentos" | "atividades" | "provas";
 
@@ -949,14 +951,16 @@ export function AtividadesView({
             </h2>
 
             <div
-              className={`divide-y divide-border border-t border-b border-border bg-background overflow-hidden transition-opacity ${
+              className={`divide-y divide-border border-border bg-background overflow-hidden transition-opacity ${
                 isPending ? "opacity-60 pointer-events-none" : "opacity-100"
               }`}
             >
               {workoutsPage.items.length === 0 ? (
-                <p className="p-8 text-center text-sm text-subtle-foreground">
-                  Nenhum treino encontrado em {selectedYear}.
-                </p>
+                <EmptyState
+                  icon={List}
+                  title="Nenhum treino encontrado"
+                  description={`Nenhuma atividade registrada em ${selectedYear}.`}
+                />
               ) : (
                 workoutsPage.items.map((workout) => (
                   <ActivityRowItem
@@ -1050,14 +1054,16 @@ export function AtividadesView({
             </div>
 
             <div
-              className={`divide-y divide-border border-t border-b border-border bg-background overflow-hidden transition-opacity ${
+              className={`divide-y divide-border border-border bg-background overflow-hidden transition-opacity ${
                 isLoadingRaces ? "opacity-60 pointer-events-none" : "opacity-100"
               }`}
             >
               {raceWorkouts.length === 0 ? (
-                <p className="p-8 text-center text-sm text-subtle-foreground">
-                  Nenhuma prova encontrada na base de atividades para este filtro.
-                </p>
+                <EmptyState
+                  icon={Trophy}
+                  title="Nenhuma prova encontrada"
+                  description="Nenhuma prova registrada na base de atividades para este filtro."
+                />
               ) : (
                 raceWorkouts.map((race) => (
                   <ActivityRowItem
@@ -1079,110 +1085,6 @@ export function AtividadesView({
           </section>
         )}
       </main>
-    </div>
-  );
-}
-
-function GearTabsSection({
-  activeGear,
-  retiredGear,
-  gearTab,
-  setGearTab,
-}: {
-  activeGear: GearItem[];
-  retiredGear: GearItem[];
-  gearTab: "active" | "retired";
-  setGearTab: (tab: "active" | "retired") => void;
-}) {
-  const currentGear = gearTab === "active" ? activeGear : retiredGear;
-
-  const CATEGORY_ICONS: Record<string, React.ReactNode> = {
-    watch: <Watch className="size-4 shrink-0" />,
-    shoe: <ModalityIcon type="Run" className="size-4 shrink-0" />,
-    bike: <ModalityIcon type="Ride" className="size-4 shrink-0" />,
-  };
-
-  const CATEGORY_LABELS: Record<string, string> = {
-    watch: "Relógio",
-    shoe: "Tênis",
-    bike: "Bicicleta",
-  };
-
-  const formatDistanceKm = (km: number | null) => {
-    if (!km) return "0 km";
-    return km.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " km";
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="inline-flex items-center p-1 rounded-lg bg-surface-1 border border-border">
-        <button
-          type="button"
-          onClick={() => setGearTab("active")}
-          aria-pressed={gearTab === "active"}
-          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-            gearTab === "active"
-              ? "bg-surface-2 text-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          ATIVO ({activeGear.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setGearTab("retired")}
-          aria-pressed={gearTab === "retired"}
-          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-            gearTab === "retired"
-              ? "bg-surface-2 text-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          APOSENTADO ({retiredGear.length})
-        </button>
-      </div>
-
-      {currentGear.length === 0 ? (
-        <p className="text-xs text-subtle-foreground text-center py-4">
-          Nenhum equipamento{" "}
-          {gearTab === "active" ? "ativo" : "aposentado"} cadastrado.
-        </p>
-      ) : (
-        <div className="divide-y divide-border border-t border-b border-border bg-background">
-          {currentGear.map((item) => {
-            const catInfo = CATEGORY_ICONS[item.category];
-            const catLabel = CATEGORY_LABELS[item.category] || item.category;
-
-            return (
-              <div key={item.id} className="flex items-center justify-between gap-3 p-3">
-                <div className="flex items-center gap-2">
-                  {catInfo}
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {catLabel}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {item.category !== "watch" && (
-                    <div className="text-right hidden sm:block">
-                      <p className="text-sm font-bold tabular-nums text-foreground">
-                        {formatDistanceKm(item.distanceKm)}
-                      </p>
-                      <p className="text-[10px] text-subtle-foreground">
-                        km acumulados
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
