@@ -7,6 +7,8 @@ import { getUserHouseholdIds } from "@/lib/household"
 import { eq, inArray, or } from "drizzle-orm"
 import { Metadata } from "next"
 import { redirect } from "next/navigation"
+import { EmptyState } from "@/components/patterns"
+import { DeleteButton } from "@/components/DeleteButton"
 
 export const metadata: Metadata = {
   title: "Categorias",
@@ -37,7 +39,11 @@ export default async function CategoriasPage() {
 
         <div className="grid gap-3">
           {categorias.length === 0 && (
-            <p className="text-subtle-foreground">Nenhuma categoria cadastrada.</p>
+            <EmptyState
+              title="Nenhuma categoria cadastrada."
+              description="Adicione sua primeira categoria para começar."
+              className="mt-6"
+            />
           )}
           {categorias.map((cat) => (
             <div
@@ -52,7 +58,7 @@ export default async function CategoriasPage() {
                 <CategoryDrawer category={cat} />
                 <form action={deleteCategory}>
                   <input type="hidden" name="id" value={cat.id} />
-                  <button className="text-red-400 hover:text-red-300 px-2 py-1">Excluir</button>
+                  <DeleteButton />
                 </form>
               </div>
             </div>
