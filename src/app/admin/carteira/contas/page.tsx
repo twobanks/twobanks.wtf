@@ -10,6 +10,7 @@ import { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { EmptyState } from "@/components/patterns"
 import { Button } from "@/components/ui/button"
+import { DeleteButton } from "@/components/DeleteButton"
 
 export const metadata: Metadata = {
   title: "Contas",
@@ -64,7 +65,7 @@ export default async function ContasPage() {
                   <AccountDrawer account={acc} />
                   <form action={deleteAccount}>
                     <input type="hidden" name="id" value={acc.id} />
-                    <button className="text-red-400 hover:text-red-300 px-2 py-1">Excluir</button>
+                    <DeleteButton />
                   </form>
                 </div>
               </div>
