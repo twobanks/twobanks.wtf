@@ -203,7 +203,7 @@ export default async function ViagemDetalhePage({
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                 Roteiro por dia
               </h2>
-              <div className="divide-y divide-border rounded-2xl border border-border bg-surface-1 overflow-hidden">
+              <div className="divide-y divide-border overflow-hidden">
                 {trip.days.map((day) => {
                   const distance = day.isCompleted
                     ? day.actualDistanceMeters
@@ -219,7 +219,7 @@ export default async function ViagemDetalhePage({
                     <Link
                       key={day.slug}
                       href={`/viagens/${trip.slug}/${day.slug}`}
-                      className="group flex flex-col px-6 py-4 hover:bg-surface-2/60 transition-colors border-b border-border/50 last:border-b-0"
+                      className="group flex flex-col px-6 py-4 hover:bg-surface-2/60 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
