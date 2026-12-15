@@ -7,14 +7,14 @@ import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getUserHouseholdIds } from "@/lib/household";
 import { AnyColumn, eq, inArray, or } from "drizzle-orm";
-import { ArrowDownRight, ArrowUpRight, Inbox, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Banknote, CreditCard, Inbox, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ROUTES } from "@/lib/routes";
 import { getDashboardSummary } from '@/services/balanceService';
 import { formatCurrency } from '@/utils/currency';
-import { EmptyState } from "@/components/patterns";
+import { EmptyState, StatCard } from "@/components/patterns";
 import { Button } from "@/components/ui/button";
 
 export default async function AdminPage() {
@@ -64,33 +64,29 @@ export default async function AdminPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border bg-card p-6 shadow-sm md:col-span-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Card 1: Saldo Real */}
-            <div className="p-4 border rounded-lg bg-white shadow-sm">
-              <h3 className="text-subtle-foreground text-sm">Saldo Bancário Atual</h3>
-              <p className="text-2xl font-bold text-foreground tabular-nums">
-                {formatCurrency(summary.bankBalanceCents)}
-              </p>
-            </div>
+            {/* Card 1: Saldo Bancário Atual */}
+            <StatCard
+              label="Saldo Bancário Atual"
+              value={formatCurrency(summary.bankBalanceCents)}
+              icon={Banknote}
+              surface={1}
+            />
 
-            {/* Card 2: Compromissos */}
-            <div className="p-4 border rounded-lg bg-white shadow-sm">
-              <h3 className="text-subtle-foreground text-sm">Compromissos do Mês</h3>
-              <p className="text-2xl font-bold text-red-600 tabular-nums">
-                {formatCurrency(summary.totalPendingObligationsCents)}
-              </p>
-              <div className="text-xs text-subtle-foreground mt-1">
-                <span>Cartões: {formatCurrency(summary.pendingCardObligationsCents)}</span>
-                <span className="ml-2">Outros: {formatCurrency(summary.pendingExpensesCents)}</span>
-              </div>
-            </div>
+            {/* Card 2: Compromissos do Mês */}
+            <StatCard
+              label="Compromissos do Mês"
+              value={formatCurrency(summary.totalPendingObligationsCents)}
+              icon={CreditCard}
+              surface={1}
+            />
 
             {/* Card 3: Previsão */}
-            <div className="p-4 border rounded-lg bg-white shadow-sm">
-              <h3 className="text-subtle-foreground text-sm">Saldo Disponível (Previsto)</h3>
-              <p className="text-2xl font-bold text-blue-600 tabular-nums">
-                {formatCurrency(summary.expectedAvailableBalanceCents)}
-              </p>
-            </div>
+            <StatCard
+              label="Saldo Disponível (Previsto)"
+              value={formatCurrency(summary.expectedAvailableBalanceCents)}
+              icon={TrendingUp}
+              surface={1}
+            />
           </div>
         </div>
 
