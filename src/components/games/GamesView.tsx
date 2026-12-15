@@ -201,7 +201,8 @@ export default function GamesView({ initialData }: GamesViewProps) {
                   <SelectValue className="w-full">
                     {platformFilter === "all"
                       ? "Todas"
-                      : PLATFORM_FILTERS.find((f) => f.value === platformFilter)?.label}
+                      : PLATFORM_FILTERS.find((f) => f.value === platformFilter)
+                          ?.label}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -221,106 +222,94 @@ export default function GamesView({ initialData }: GamesViewProps) {
             </div>
           </div>
 
-          <div className="divide-y divide-border border-t border-b border-border bg-background overflow-hidden">
+          <div className="divide-y divide-border border-border bg-background overflow-hidden">
             {sorted.length === 0 ? (
               <div className="p-8 text-center text-subtle-foreground">
                 Nenhum jogo encontrado com estes filtros.
               </div>
             ) : (
-              <>
-                <table className="w-full table-fixed text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left pl-0 pr-4 w-[55%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Nome do Jogo
-                      </th>
-                      <th className="px-4 w-[25%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-                        Plataforma
-                      </th>
-                      <th className="text-right pl-4 pr-0 w-[20%] pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-                        Tempo Jogado
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {paginated.map((g) => {
-                      const PlatformIcon = getPlatformIcon(g.platform).icon;
-                      const storeUrl = getStoreUrl(g);
-                      return (
-                        <tr key={g.id} className="hover:bg-surface-2/60 transition-colors">
-                          <td className="py-3.5 pl-0 pr-4 w-[55%] font-medium text-foreground whitespace-nowrap">
-                            {storeUrl ? (
-                              <a
-                                href={storeUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="block hover:text-brand-blue transition-colors"
-                                aria-label={`Abrir ${g.title} na loja em nova aba`}
-                              >
-                                {g.title}
-                              </a>
-                            ) : (
-                              g.title
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 w-[25%] whitespace-nowrap">
-                            <div className="flex items-center gap-2">
-                              <PlatformIcon className="size-4" />
-                              <span className="text-xs font-medium text-foreground">
-                                {getPlatformIcon(g.platform).label}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="py-3.5 pl-4 pr-0 w-[20%] text-right text-sm font-medium tabular-nums text-foreground whitespace-nowrap">
-                            {formatPlaytime(g.playtimeMinutes)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-muted-foreground">
-                  <p className="tabular-nums">
-                    Mostrando{" "}
-                    <span className="font-semibold text-foreground">
-                      {startItem}–{endItem}
-                    </span>{" "}
-                    de{" "}
-                    <span className="font-semibold text-foreground">
-                      {sorted.length}
-                    </span>{" "}
-                    jogos
-                  </p>
-
-                  <div className="inline-flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() => setPage(page - 1)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                    >
-                      <ChevronLeft className="size-3.5 text-subtle-foreground" />
-                      Anterior
-                    </button>
-
-                    <span className="px-2 font-medium tabular-nums text-subtle-foreground">
-                      Página {page} de {totalPages}
+              paginated.map((g) => {
+                const PlatformIcon = getPlatformIcon(g.platform).icon;
+                const storeUrl = getStoreUrl(g);
+                return (
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-surface-2/60 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PlatformIcon className="size-4 shrink-0" />
+                      <div className="min-w-0">
+                        <p
+                          className={`font-medium text-sm text-foreground truncate transition-colors ${
+                            storeUrl ? "group-hover:text-brand-blue" : ""
+                          }`}
+                        >
+                          {storeUrl ? (
+                            <a
+                              href={storeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block hover:text-brand-blue transition-colors"
+                              aria-label={`Abrir ${g.title} na loja em nova aba`}
+                            >
+                              {g.title}
+                            </a>
+                          ) : (
+                            g.title
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {getPlatformIcon(g.platform).label}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-right text-sm font-medium tabular-nums text-foreground whitespace-nowrap shrink-0">
+                      {formatPlaytime(g.playtimeMinutes)}
                     </span>
-
-                    <button
-                      type="button"
-                      disabled={page >= totalPages}
-                      onClick={() => setPage(page + 1)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                    >
-                      Próxima
-                      <ChevronRight className="size-3.5 text-subtle-foreground" />
-                    </button>
                   </div>
-                </div>
-              </>
+                );
+              })
             )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 text-xs text-muted-foreground">
+            <p className="tabular-nums">
+              Mostrando{" "}
+              <span className="font-semibold text-foreground">
+                {startItem}–{endItem}
+              </span>{" "}
+              de{" "}
+              <span className="font-semibold text-foreground">
+                {sorted.length}
+              </span>{" "}
+              jogos
+            </p>
+
+            <div className="inline-flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                <ChevronLeft className="size-3.5 text-subtle-foreground" />
+                Anterior
+              </button>
+
+              <span className="px-2 font-medium tabular-nums text-subtle-foreground">
+                Página {page} de {totalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface-1 px-3 py-1.5 font-medium text-muted-foreground hover:bg-surface-2 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                Próxima
+                <ChevronRight className="size-3.5 text-subtle-foreground" />
+              </button>
+            </div>
           </div>
         </>
       )}
