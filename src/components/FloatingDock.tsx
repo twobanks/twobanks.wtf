@@ -13,6 +13,7 @@ import {
   Wallet
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
@@ -93,10 +94,14 @@ export function FloatingDock({ isAuthenticated = false }: FloatingDockProps) {
             title="Início"
             className="flex items-center justify-center w-12 h-12 shrink-0 rounded-full"
           >
-            <img
+            <Image
               src="/twobanks.webp"
               alt="twobanks"
-              className="w-10 h-10 rounded-full object-contain p-0.5 image-rendering-auto shrink-0"
+              width={40}
+              height={40}
+              sizes="40px"
+              className="w-10 h-10 rounded-full object-contain p-0.5 shrink-0"
+              priority
             />
           </Link>
 
