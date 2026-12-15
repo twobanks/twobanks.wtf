@@ -20,6 +20,8 @@ interface BaseDataTableProps<TData extends Record<string, unknown>> {
   pageSize?: number;
   className?: string;
   emptyComponent?: React.ReactNode;
+  /** Chave do item usada na busca client-side (padrão: "description"). */
+  searchKey?: string;
 }
 
 export function BaseDataTable<TData extends Record<string, unknown>>({
@@ -32,6 +34,7 @@ export function BaseDataTable<TData extends Record<string, unknown>>({
   pageSize: pageSizeProp = 10,
   className,
   emptyComponent,
+  searchKey: searchKeyProp = "description",
 }: BaseDataTableProps<TData>) {
   const [search, setSearch] = React.useState("");
   const [page, setPage] = React.useState(0);
@@ -41,7 +44,7 @@ export function BaseDataTable<TData extends Record<string, unknown>>({
   const filteredData = data.filter((item) => {
     if (!search) return true;
     const term = search.toLowerCase();
-    return String(item.description ?? "").toLowerCase().includes(term);
+    return String(item[searchKeyProp] ?? "").toLowerCase().includes(term);
   });
 
   const resolvedEmptyTitle = emptyTitle ?? `Nenhum ${String(title).toLowerCase()} encontrado.`;
