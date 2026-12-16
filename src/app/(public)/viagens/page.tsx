@@ -41,8 +41,8 @@ export default async function ViagensPage() {
   const plannedTrips = trips.filter((t) => t.status === "planned")
 
   return (
-    <main className="min-h-screen w-full max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
+      <h1 className="page-title text-foreground mb-8">
         Viagens
       </h1>
       {trips.length === 0 ? (

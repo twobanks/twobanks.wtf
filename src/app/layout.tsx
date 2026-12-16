@@ -1,7 +1,7 @@
 // src/app/layout.tsx
 import "@/env";
 import "@/app/globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { ClientThemeProvider } from "@/components/ClientThemeProvider";
 import { DrawerProvider } from "@/contexts/DrawerContext";
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
@@ -91,16 +91,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ClientThemeProvider>
           <DrawerProvider>
             {children}
           </DrawerProvider>
-        </ThemeProvider>
+        </ClientThemeProvider>
       </body>
     </html>
   );

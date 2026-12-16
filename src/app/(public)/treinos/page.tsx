@@ -171,7 +171,7 @@ export default async function TreinosPage() {
   ).sort((a, b) => Number(b) - Number(a));
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
       <AtividadesView
       availableYears={availableYears}
       defaultYear={currentYear}

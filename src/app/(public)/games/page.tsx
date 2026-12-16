@@ -35,8 +35,8 @@ export default async function GamesPage() {
   });
 
   return (
-    <main className="min-h-screen w-full max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-8">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-12">
+      <h1 className="page-title text-foreground mb-8">
         Jogos
       </h1>
       <GamesView initialData={initialData} />

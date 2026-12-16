@@ -626,7 +626,7 @@ export function AtividadesView({
       <div className="sticky top-28 sm:top-36 z-30 bg-background/95 backdrop-blur-md">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between gap-4 w-full sm:w-auto">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+            <h1 className="page-title text-foreground">
               Treinos
             </h1>
             <DropdownMenu

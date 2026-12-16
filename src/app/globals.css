@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .green *));
 @plugin "tailwindcss-animate";
 @plugin "@tailwindcss/typography";
 
@@ -252,6 +252,76 @@
   --subtle-foreground: #71717a;   /* zinc-500 */
 }
 
+.green {
+  /* Fundo Principal (Forest Brew) */
+  --background: #1D2E1B;
+  --foreground: #F4F6F0;
+
+  /* Cards e Superfícies Elevadas */
+  --card: #172616;
+  --card-foreground: #F4F6F0;
+  --popover: #172616;
+  --popover-foreground: #F4F6F0;
+
+  /* Identidade Visual - Green Mode */
+  --primary: #9BC53D;            /* Verde Matcha vibrante (Forest Brew) */
+  --primary-foreground: #121E11;
+  --secondary: #D4A017;          /* Ocre / Mostarda editorial (O Bater dos Bilros) */
+  --secondary-foreground: #121E11;
+  --accent: #538699;             /* Azul-ardósia complementar */
+  --accent-foreground: #F4F6F0;
+
+  /* Bordas e Elementos Mutados */
+  --destructive: #f87171;
+  --muted: #2B3D29;
+  --muted-foreground: #A8B5A6;
+  --border: #2E422C;
+  --input: #2E422C;
+  --ring: #9BC53D;
+
+  /* Gráficos */
+  --chart-1: #9BC53D;
+  --chart-2: #D4A017;
+  --chart-3: #5EACCF;
+  --chart-4: #C88D5D;
+  --chart-5: #F4F6F0;
+
+  /* Sidebar */
+  --sidebar: #172616;
+  --sidebar-foreground: #F4F6F0;
+  --sidebar-primary: #9BC53D;
+  --sidebar-primary-foreground: #121E11;
+  --sidebar-accent: #2B3D29;
+  --sidebar-accent-foreground: #F4F6F0;
+  --sidebar-border: #2E422C;
+  --sidebar-ring: #9BC53D;
+
+  /* Tokens Semânticos: Superfícies */
+  --surface-1: #223520;
+  --surface-2: #2B3D29;
+  --surface-3: #364A34;
+
+  /* Estados Semânticos */
+  --success: #86efac;
+  --success-foreground: #121E11;
+  --success-subtle: rgba(134, 239, 172, 0.14);
+
+  --warning: #eab308;
+  --warning-foreground: #121E11;
+  --warning-subtle: rgba(234, 179, 8, 0.14);
+
+  --info: #67b0c7;
+  --info-foreground: #121E11;
+  --info-subtle: rgba(103, 176, 199, 0.14);
+
+  /* Bordas Complementares */
+  --border-subtle: #233621;
+  --border-strong: #435C40;
+
+  /* Texto Terciário */
+  --subtle-foreground: #7D8E7B;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -281,6 +351,18 @@
   }
   .maplibregl-ctrl-attrib-button {
     @apply bg-transparent! dark:invert;
+  }
+}
+
+@layer components {
+  .page-title {
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: clamp(2.25rem, 1.75rem + 2vw, 3.5rem);
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    max-inline-size: 18ch;
   }
 }
 
